@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNS 委派迁移 · 虚拟时间收敛实验报告</title>
+<style>
+:root{
+  color-scheme: light;
+  --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e;
+  --muted:#898781; --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,.10);
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100;
+  --c-partial:#2a78d6; --c-neg:#eb6834; --c-nx:#1baf7a;
+  --c-ep:#eda100; --c-ns:#e87ba4;
+  --m-a:#2a78d6; --m-b:#eb6834; --m-c:#6250d6;
+  --good:#006300; --bad:#d03b3b; --warn-bg:#fff4e0; --warn-ink:#8a5a00;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink-2:#c3c2b7;
+    --muted:#898781; --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500;
+    --c-partial:#3987e5; --c-neg:#d95926; --c-nx:#199e70;
+    --c-ep:#c98500; --c-ns:#d55181;
+    --m-a:#3987e5; --m-b:#d95926; --m-c:#9085e9;
+    --good:#0ca30c; --bad:#e66767; --warn-bg:#2a2113; --warn-ink:#e8c47a;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink-2:#c3c2b7;
+  --muted:#898781; --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500;
+  --c-partial:#3987e5; --c-neg:#d95926; --c-nx:#199e70;
+  --c-ep:#c98500; --c-ns:#d55181;
+  --m-a:#3987e5; --m-b:#d95926; --m-c:#9085e9;
+  --good:#0ca30c; --bad:#e66767; --warn-bg:#2a2113; --warn-ink:#e8c47a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--page); color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  line-height:1.6; font-size:15px;}
+.wrap{max-width:1080px; margin:0 auto; padding:32px 24px 80px;}
+header.hero{border-bottom:1px solid var(--grid); padding-bottom:20px; margin-bottom:24px; position:relative;}
+h1{font-size:26px; margin:0 0 8px; letter-spacing:.2px; padding-right:128px;}
+h2{font-size:20px; margin:38px 0 12px; padding-left:10px; border-left:4px solid var(--s1);}
+h3{font-size:16px; margin:22px 0 8px;}
+p{margin:8px 0}
+.sub{color:var(--ink-2); font-size:14px}
+code{background:var(--grid); padding:1px 6px; border-radius:4px; font-size:13px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+.card{background:var(--surface); border:1px solid var(--ring); border-radius:12px;
+  padding:18px 20px; margin:16px 0; box-shadow:0 1px 2px rgba(0,0,0,.04);}
+.chart-card{position:relative; padding-bottom:10px;}
+.chart-svg{width:100%; height:auto; display:block;}
+.chart-title{font:600 15px system-ui,sans-serif; fill:var(--ink);}
+.axis-text{font:11px system-ui,sans-serif; fill:var(--muted);}
+.axis-label{font:12px system-ui,sans-serif; fill:var(--ink-2);}
+.grid-line{stroke:var(--grid); stroke-width:1;}
+.axis-line{stroke:var(--axis); stroke-width:1;}
+.event-line{stroke:var(--axis); stroke-width:1; stroke-dasharray:4 4;}
+.event-label{font:10px system-ui,sans-serif; fill:var(--muted);}
+.lc-path{fill:none; stroke-width:2.4; stroke-linejoin:round; stroke-linecap:round;}
+.lc-s1{stroke:var(--s1); color:var(--s1)} .lc-s2{stroke:var(--s2); color:var(--s2)}
+.lc-s3{stroke:var(--s3); color:var(--s3)} .lc-s4{stroke:var(--s4); color:var(--s4)}
+.lc-hit{cursor:crosshair; fill:transparent;}
+.lc-cross{stroke:var(--ink-2); stroke-width:1; stroke-dasharray:3 3; pointer-events:none;}
+.lc-dot{fill:currentColor; stroke:var(--surface); stroke-width:2; pointer-events:none;}
+.bar-seg{stroke:var(--surface); stroke-width:2;}
+.cause-partial{fill:var(--c-partial)} .cause-neg{fill:var(--c-neg)}
+.cause-nx{fill:var(--c-nx)} .cause-ep{fill:var(--c-ep)} .cause-ns{fill:var(--c-ns)}
+.metric-a{fill:var(--m-a)} .metric-b{fill:var(--m-b)} .metric-c{fill:var(--m-c)}
+.bar-total{font:600 12px system-ui,sans-serif; fill:var(--ink);}
+.bar-value{font:10px system-ui,sans-serif; fill:var(--ink-2);}
+.group-label{font-weight:600; fill:var(--ink-2);}
+.legend{display:flex; flex-wrap:wrap; gap:14px; margin:10px 2px 2px; font-size:13px; color:var(--ink-2);}
+.legend-item{display:inline-flex; align-items:center; gap:6px;}
+.chip{width:22px; height:4px; border-radius:2px; display:inline-block;}
+.chart-tip{position:absolute; z-index:20; background:var(--surface); border:1px solid var(--ring);
+  border-radius:8px; padding:8px 10px; font-size:12px; box-shadow:0 4px 16px rgba(0,0,0,.18);
+  pointer-events:none; min-width:150px;}
+.chart-tip .tip-t{font-weight:700; margin-bottom:4px; color:var(--ink);}
+.tip-row{display:flex; align-items:center; gap:6px; color:var(--ink-2);}
+.tip-row b{margin-left:auto; color:var(--ink); font-variant-numeric:tabular-nums;}
+.tip-dot{width:9px; height:9px; border-radius:50%; display:inline-block;}
+.tip-dot.lc-s1{background:var(--s1)} .tip-dot.lc-s2{background:var(--s2)}
+.tip-dot.lc-s3{background:var(--s3)} .tip-dot.lc-s4{background:var(--s4)}
+#global-tip{position:fixed; z-index:50; background:var(--surface); border:1px solid var(--ring);
+  border-radius:6px; padding:5px 9px; font-size:12px; pointer-events:none;
+  box-shadow:0 4px 14px rgba(0,0,0,.16); max-width:340px;}
+table.data{width:100%; border-collapse:collapse; font-size:13px; margin:10px 0;}
+table.data th,table.data td{padding:7px 9px; border-bottom:1px solid var(--grid);
+  text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
+table.data th:first-child,table.data td:first-child{text-align:left;}
+table.data thead th{color:var(--ink-2); font-weight:600; border-bottom:2px solid var(--axis);}
+table.data tbody tr:hover{background:var(--grid);}
+.table-wrap{overflow-x:auto; margin:10px 0; -webkit-overflow-scrolling:touch;}
+.table-wrap table.data{margin:0; min-width:680px;}
+.tag{display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600;}
+.tag.s1{background:color-mix(in srgb, var(--s1) 15%, transparent); color:var(--s1);}
+.tag.s2{background:color-mix(in srgb, var(--s2) 15%, transparent); color:var(--s2);}
+.tag.s3{background:color-mix(in srgb, var(--s3) 18%, transparent); color:var(--s3);}
+.tag.s4{background:color-mix(in srgb, var(--s4) 20%, transparent); color:var(--s4);}
+.grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px;}
+.strat-card{border:1px solid var(--ring); border-radius:10px; padding:14px 16px; background:var(--surface);}
+.strat-card h4{margin:0 0 6px; font-size:15px; display:flex; align-items:center; gap:8px;}
+.strat-card p{font-size:13px; color:var(--ink-2); margin:4px 0;}
+.flow{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px;
+  white-space:pre; overflow-x:auto; background:var(--surface); border:1px solid var(--ring);
+  border-radius:10px; padding:16px; color:var(--ink-2); line-height:1.7;}
+.note{background:var(--warn-bg); color:var(--warn-ink); border-radius:10px; padding:12px 16px;
+  font-size:13.5px; margin:14px 0; border:1px solid color-mix(in srgb, currentColor 25%, transparent);}
+.findings li{margin:7px 0;}
+details.seeds{margin-top:18px;}
+details.seeds summary{cursor:pointer; font-weight:600; color:var(--ink-2); padding:8px 0;}
+.btn{position:absolute; top:18px; right:20px; border:1px solid var(--axis); background:var(--surface);
+  color:var(--ink-2); border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer;}
+.btn:hover{border-color:var(--ink-2); color:var(--ink);}
+footer{margin-top:50px; padding-top:18px; border-top:1px solid var(--grid); color:var(--muted); font-size:12.5px;}
+@media (max-width:640px){ .wrap{padding:20px 12px 60px} h1{font-size:21px; padding-right:0} .btn{position:static; margin-bottom:12px;} .table-wrap table.data{min-width:560px;} }
+</style>
+</head>
+<body>
+<div id="global-tip" hidden></div>
+<div class="wrap">
+  <header class="hero">
+    <button class="btn" id="theme-toggle" type="button">切换浅色</button>
+    <h1>自定义测试域 DNS 委派迁移：缓存、否定缓存与旧节点下线的虚拟时间实验</h1>
+    <p class="sub">仅模拟自定义测试域 <code>lab.test</code>（RFC 2606 保留 .test）· 进程内离散事件仿真，
+    无真实 DNS/网络流量 · 步长 5s 虚拟时间 · 16 个确定性种子
+    （1–16）× 4 种策略 · 每策略 24 个带缓存客户端</p>
+  </header>
+
+  <section>
+    <h2>1. 实验要回答的问题</h2>
+    <p>更换父区委派后，客户端缓存中的旧 NS/胶水与旧 A 记录仍会把查询引向<b>不再服务的旧端点</b>；
+    父区已切到新委派、子区内容却缺失或仅部分发布时，新路径还会产生 NXDOMAIN 并被<b>否定缓存</b>
+    延续一段时间。本实验用虚拟时间逐步复现「缺少子区内容 → 部分发布 → 全量」的完整过程，
+    并让发布器依据<b>主动探测 + TTL 边界 + 旧节点流量计数</b>推断安全下线时刻，
+    对照两种缓解杠杆：<b>提前降低 TTL</b> 与 <b>同时保留旧服务（双跑 drain）</b>。</p>
+    <div class="flow">客户端 ×24（各自独立缓存：NS/胶水 TTL、www A TTL、NXDOMAIN 否定 TTL）
+        │  查询 www.lab.test A（仅处理 lab.test，无任何真实网络）
+        ▼
+父区 test 权威 ◄── 发布器修改委派（t=720s）
+        │  lab.test NS + 胶水（旧 TTL 600s / 预热后 30s）
+        ├── 旧委派 ns-old-a/b  10.66.0.11/12 ──► 旧子区 lab.test（旧 www RRset）
+        │                                      └─► 旧端点 10.77.0.101/102（E1/E2）
+        └── 新委派 ns-new-a/b  10.66.0.21/22 ──► 新子区（分阶段发布）
+                                               900s: 仅 ns-new-a 有 [P1]
+                                               1140s: 两台有 [P1,P2]
+                                               1320s: 两台完整 [P1,P2,P3]
+发布器 DrainPlanner：每 20s 探测父区/新旧 NS/旧端点 + 旧 NS 客户端计数遥测
+  安全下线 = max(委派TTL边界, 旧A记录TTL尾部, 末次客户端流量+静默120s) + 余量30s
+  → planner 策略在推断时刻才关闭旧 NS 与旧端点；immediate 策略在 t=720 直接关闭</div>
+    <div class="table-wrap"><table class="data"><thead><tr><th>虚拟时刻</th><th>事件</th><th>影响</th></tr></thead><tbody><tr><td>t=0s</td><td>TTL 预热（仅 ttl_first / ttl_dual）</td><td>NS/胶水 600→30s、www A 300→30s、否定 120→30s；预热 720s ≥ 旧 NS TTL 600s，切换前所有旧高 TTL 缓存已排空</td></tr><tr><td>t=720s（12m）</td><td>父区更换 lab.test 委派为新 NS 集合</td><td>父区即时生效；客户端/解析器缓存仍按各自 TTL 保留旧委派与旧 A；immediate 策略同时关闭旧舰队</td></tr><tr><td>t=900s（15m）</td><td>部分发布①：新 NS-A 仅发布 P1</td><td>新 NS-B 仍无 www → NXDOMAIN + 否定缓存；轮询到 B 的客户端失败</td></tr><tr><td>t=1140s（19m）</td><td>部分发布②：两台新 NS 发布 [P1,P2]</td><td>缺内容阶段结束；P3 仍缺失，但已发布端点均可连</td></tr><tr><td>t=1320s（22m）</td><td>全量发布 [P1,P2,P3]</td><td>新子区内容完整、端点全健康；残余失败仅来自未过期否定缓存</td></tr><tr><td>每 20s</td><td>发布器探测轮</td><td>核对父委派/TTL、新 NS 内容就绪度、旧 NS 存活与客户端查询增量、旧端点健康，驱动 DrainPlanner</td></tr><tr><td>t=2400s（40m）</td><td>实验结束</td><td>所有策略均已恢复；汇总收敛时间、失败构成与下线推断准确性</td></tr></tbody></table></div>
+  </section>
+
+  <section>
+    <h2>2. 四种对照策略（2×2 因子）</h2>
+    <div class="grid2"><div class="strat-card"><h4><span class="tag s1">abrupt</span>骤然切换（基线）</h4><p>不提前降 TTL；t=720 更换父区委派后立即关闭全部旧节点。旧缓存仍按 600s NS / 300s A TTL 指向死端点，缺口期 NXDOMAIN 还会写入 120s 否定缓存——用于复现全部典型故障。</p></div><div class="strat-card"><h4><span class="tag s2">ttl_first</span>提前降低 TTL</h4><p>t=0 起把 NS/A/否定 TTL 全部降到 30s 并等待超过旧 TTL 的预热期，t=720 切换委派后立即下线旧节点。缓存周转快，旧路径残留窗口 ≤30s；但切换后快速转向新子区的客户端会更早撞上缺内容/部分发布。</p></div><div class="strat-card"><h4><span class="tag s3">dual_serve</span>保留旧服务双跑</h4><p>保持常规 TTL；切换委派后旧 NS 与旧端点继续提供旧内容，发布器用主动探测 + 旧节点客户端流量计数 + 分层 TTL 边界推断安全下线时刻，确认静默后才关闭旧舰队。缓存未到期的客户端全程由旧服务兜底，但迁移到新路径的尾部被旧 TTL 拉长到 ~600s。</p></div><div class="strat-card"><h4><span class="tag s4">ttl_dual</span>降TTL + 旧服务双跑（推荐）</h4><p>先提前降 TTL 加速缓存周转，同时旧舰队双跑直到发布器依据探测与 TTL 推断确认无残留流量才下线：既有短 TTL 的快收敛与短下线等待，又有旧服务覆盖切换后的残余缓存。</p></div></div>
+    <div class="note">说明：四种策略共享同一套按种子派生的客户端调度与故障时间线，差异仅在 TTL 政策与旧舰队
+    下线方式，因此策略间差异来自被操纵的变量本身。<code>planner</code> 下线由 DrainPlanner 决策；
+    <code>immediate</code> 在切换瞬间下线，DrainPlanner 仍在后台运行并给出“本应何时下线”的影子推断，
+    可与真实动作和预言机（从缓存过期/使用轨迹反推的最早安全时刻）对照。</div>
+  </section>
+
+  <section>
+    <h2>3. 核心结果对比</h2>
+    <div class="table-wrap"><table class="data"><thead><tr><th>策略</th><th>失败总数</th><th>失败率</th><th>旧服务兜底<br>成功</th><th>最后失败<br>−切换(s)</th><th>新路径收敛<br>−切换(s)</th><th>实际下线<br>−切换(s)</th><th>规划推断<br>安全时刻</th><th>预言机安全<br>−切换(s)</th><th>下线后<br>旧路径失败</th></tr></thead><tbody><tr><td><span class="tag s1">abrupt</span> 骤然切换（基线）</td><td>686.0±37.0</td><td>16.54%</td><td>1238</td><td>566.2±17.6</td><td>566.2±17.6</td><td>0.0±0.0</td><td>630.0±0.0</td><td>585.9±10.5</td><td>490.3</td></tr><tr><td><span class="tag s2">ttl_first</span> 提前降低 TTL</td><td>534.9±7.8</td><td>12.89%</td><td>1238</td><td>435.6±4.0</td><td>435.6±4.0</td><td>0.0±0.0</td><td>120.0±0.0</td><td>25.0±0.0</td><td>17.7</td></tr><tr><td><span class="tag s3">dual_serve</span> 保留旧服务双跑</td><td>219.2±31.6</td><td>5.28%</td><td>1732</td><td>499.4±24.8</td><td>571.2±18.3</td><td>630.3±1.2</td><td>630.3±1.2</td><td>588.8±9.9</td><td>0.0</td></tr><tr><td><span class="tag s4">ttl_dual</span> 降TTL + 旧服务双跑（推荐）</td><td>517.2±8.1</td><td>12.47%</td><td>1255</td><td>435.6±4.0</td><td>435.6±4.0</td><td>120.0±0.0</td><td>120.0±0.0</td><td>25.0±0.0</td><td>0.0</td></tr></tbody></table></div>
+    <p class="sub">单元格为 16 个种子的均值±标准差。时间均为虚拟秒，
+    「−切换」表示相对 t=720s 委派切换。完整逐种子数据见 <code>metrics.csv</code>。</p>
+    <h3>失败原因构成（均值）</h3>
+    <div class="table-wrap"><table class="data"><thead><tr><th>失败原因</th><th>骤然基线</th><th>提前降TTL</th><th>旧服务双跑</th><th>降TTL+双跑</th></tr></thead><tbody><tr><td>部分发布端点不可连<br><code>partial_endpoint</code></td><td>0.0<br><span class='sub'>σ=0.0</span></td><td>0.0<br><span class='sub'>σ=0.0</span></td><td>0.0<br><span class='sub'>σ=0.0</span></td><td>0.0<br><span class='sub'>σ=0.0</span></td></tr><tr><td>否定缓存未过期<br><code>negative_cache_hit</code></td><td>173.8<br><span class='sub'>σ=30.3</span></td><td>307.9<br><span class='sub'>σ=6.1</span></td><td>194.7<br><span class='sub'>σ=28.1</span></td><td>307.9<br><span class='sub'>σ=6.1</span></td></tr><tr><td>新子区缺内容(NXDOMAIN)<br><code>nxdomain</code></td><td>21.9<br><span class='sub'>σ=3.8</span></td><td>209.2<br><span class='sub'>σ=2.7</span></td><td>24.5<br><span class='sub'>σ=3.5</span></td><td>209.2<br><span class='sub'>σ=2.7</span></td></tr><tr><td>旧A缓存指向已下线端点<br><code>stale_endpoint_dead</code></td><td>236.6<br><span class='sub'>σ=29.6</span></td><td>17.7<br><span class='sub'>σ=3.6</span></td><td>0.0<br><span class='sub'>σ=0.0</span></td><td>0.0<br><span class='sub'>σ=0.0</span></td></tr><tr><td>旧委派指向已下线NS<br><code>stale_ns_dead</code></td><td>253.7<br><span class='sub'>σ=52.8</span></td><td>0.0<br><span class='sub'>σ=0.0</span></td><td>0.0<br><span class='sub'>σ=0.0</span></td><td>0.0<br><span class='sub'>σ=0.0</span></td></tr></tbody></table></div>
+  </section>
+
+  <section>
+    <h2>4. 收敛过程曲线</h2>
+    <figure class="card chart-card" id="fig-cum-fail" data-line-figure><svg viewBox="0 0 940 380" class="chart-svg" role="img" aria-label="图1 累计失败请求数（多种子均值，虚拟时间）" data-linechart="cum-fail">
+<text x="64" y="22" class="chart-title">图1 累计失败请求数（多种子均值，虚拟时间）</text>
+<line x1="64" y1="328.0" x2="914" y2="328.0" class="grid-line"/>
+<text x="54" y="332.0" text-anchor="end" class="axis-text">0</text>
+<line x1="64" y1="271.2" x2="914" y2="271.2" class="grid-line"/>
+<text x="54" y="275.2" text-anchor="end" class="axis-text">200</text>
+<line x1="64" y1="214.4" x2="914" y2="214.4" class="grid-line"/>
+<text x="54" y="218.4" text-anchor="end" class="axis-text">400</text>
+<line x1="64" y1="157.6" x2="914" y2="157.6" class="grid-line"/>
+<text x="54" y="161.6" text-anchor="end" class="axis-text">600</text>
+<line x1="64" y1="100.8" x2="914" y2="100.8" class="grid-line"/>
+<text x="54" y="104.8" text-anchor="end" class="axis-text">800</text>
+<line x1="64" y1="44.0" x2="914" y2="44.0" class="grid-line"/>
+<text x="54" y="48.0" text-anchor="end" class="axis-text">1000</text>
+<line x1="64.0" y1="328" x2="64.0" y2="333" class="axis-line"/>
+<text x="64.0" y="350" text-anchor="middle" class="axis-text">0m</text>
+<line x1="170.2" y1="328" x2="170.2" y2="333" class="axis-line"/>
+<text x="170.2" y="350" text-anchor="middle" class="axis-text">5m</text>
+<line x1="276.5" y1="328" x2="276.5" y2="333" class="axis-line"/>
+<text x="276.5" y="350" text-anchor="middle" class="axis-text">10m</text>
+<line x1="382.8" y1="328" x2="382.8" y2="333" class="axis-line"/>
+<text x="382.8" y="350" text-anchor="middle" class="axis-text">15m</text>
+<line x1="489.0" y1="328" x2="489.0" y2="333" class="axis-line"/>
+<text x="489.0" y="350" text-anchor="middle" class="axis-text">20m</text>
+<line x1="595.2" y1="328" x2="595.2" y2="333" class="axis-line"/>
+<text x="595.2" y="350" text-anchor="middle" class="axis-text">25m</text>
+<line x1="701.5" y1="328" x2="701.5" y2="333" class="axis-line"/>
+<text x="701.5" y="350" text-anchor="middle" class="axis-text">30m</text>
+<line x1="807.8" y1="328" x2="807.8" y2="333" class="axis-line"/>
+<text x="807.8" y="350" text-anchor="middle" class="axis-text">35m</text>
+<line x1="914.0" y1="328" x2="914.0" y2="333" class="axis-line"/>
+<text x="914.0" y="350" text-anchor="middle" class="axis-text">40m</text>
+<text x="489.0" y="372" text-anchor="middle" class="axis-label">虚拟时间（分钟，t=0 为实验起点）</text>
+<text x="18" y="186.0" text-anchor="middle" class="axis-label" transform="rotate(-90 18 186.0)">累计失败请求数</text>
+<line x1="319.0" y1="44" x2="319.0" y2="328" class="event-line"><title>委派切换 12m @ 720s</title></line>
+<text x="323.0" y="56.0" text-anchor="start" class="event-label">委派切换 12m</text>
+<line x1="382.8" y1="44" x2="382.8" y2="328" class="event-line"><title>部分① 15m @ 900s</title></line>
+<text x="386.8" y="70.0" text-anchor="start" class="event-label">部分① 15m</text>
+<line x1="467.8" y1="44" x2="467.8" y2="328" class="event-line"><title>部分② 19m @ 1140s</title></line>
+<text x="471.8" y="56.0" text-anchor="start" class="event-label">部分② 19m</text>
+<line x1="531.5" y1="44" x2="531.5" y2="328" class="event-line"><title>全量 22m @ 1320s</title></line>
+<text x="535.5" y="70.0" text-anchor="start" class="event-label">全量 22m</text>
+<path d="M 64.0,328.0 L 74.6,328.0 L 85.2,328.0 L 95.9,328.0 L 106.5,328.0 L 117.1,328.0 L 127.8,328.0 L 138.4,328.0 L 149.0,328.0 L 159.6,328.0 L 170.2,328.0 L 180.9,328.0 L 191.5,328.0 L 202.1,328.0 L 212.8,328.0 L 223.4,328.0 L 234.0,328.0 L 244.6,328.0 L 255.2,328.0 L 265.9,328.0 L 276.5,328.0 L 287.1,328.0 L 297.8,328.0 L 308.4,328.0 L 319.0,313.3 L 329.6,298.5 L 340.2,284.2 L 350.9,269.4 L 361.5,254.7 L 372.1,239.7 L 382.8,225.2 L 393.4,211.1 L 404.0,197.1 L 414.6,183.8 L 425.2,171.8 L 435.9,162.0 L 446.5,153.7 L 457.1,147.4 L 467.8,142.7 L 478.4,138.8 L 489.0,136.1 L 499.6,134.5 L 510.2,133.4 L 520.9,133.2 L 531.5,133.2 L 542.1,133.2 L 552.8,133.2 L 563.4,133.2 L 574.0,133.2 L 584.6,133.2 L 595.2,133.2 L 605.9,133.2 L 616.5,133.2 L 627.1,133.2 L 637.8,133.2 L 648.4,133.2 L 659.0,133.2 L 669.6,133.2 L 680.2,133.2 L 690.9,133.2 L 701.5,133.2 L 712.1,133.2 L 722.8,133.2 L 733.4,133.2 L 744.0,133.2 L 754.6,133.2 L 765.2,133.2 L 775.9,133.2 L 786.5,133.2 L 797.1,133.2 L 807.8,133.2 L 818.4,133.2 L 829.0,133.2 L 839.6,133.2 L 850.2,133.2 L 860.9,133.2 L 871.5,133.2 L 882.1,133.2 L 892.8,133.2 L 903.4,133.2 L 914.0,133.2" class="lc-path lc-s1" data-series="骤然切换（基线）"/>
+<path d="M 64.0,328.0 L 74.6,328.0 L 85.2,328.0 L 95.9,328.0 L 106.5,328.0 L 117.1,328.0 L 127.8,328.0 L 138.4,328.0 L 149.0,328.0 L 159.6,328.0 L 170.2,328.0 L 180.9,328.0 L 191.5,328.0 L 202.1,328.0 L 212.8,328.0 L 223.4,328.0 L 234.0,328.0 L 244.6,328.0 L 255.2,328.0 L 265.9,328.0 L 276.5,328.0 L 287.1,328.0 L 297.8,328.0 L 308.4,328.0 L 319.0,313.3 L 329.6,298.5 L 340.2,284.2 L 350.9,269.4 L 361.5,254.7 L 372.1,239.7 L 382.8,229.8 L 393.4,222.8 L 404.0,215.2 L 414.6,208.2 L 425.2,200.7 L 435.9,193.5 L 446.5,186.0 L 457.1,178.6 L 467.8,176.1 L 478.4,176.1 L 489.0,176.1 L 499.6,176.1 L 510.2,176.1 L 520.9,176.1 L 531.5,176.1 L 542.1,176.1 L 552.8,176.1 L 563.4,176.1 L 574.0,176.1 L 584.6,176.1 L 595.2,176.1 L 605.9,176.1 L 616.5,176.1 L 627.1,176.1 L 637.8,176.1 L 648.4,176.1 L 659.0,176.1 L 669.6,176.1 L 680.2,176.1 L 690.9,176.1 L 701.5,176.1 L 712.1,176.1 L 722.8,176.1 L 733.4,176.1 L 744.0,176.1 L 754.6,176.1 L 765.2,176.1 L 775.9,176.1 L 786.5,176.1 L 797.1,176.1 L 807.8,176.1 L 818.4,176.1 L 829.0,176.1 L 839.6,176.1 L 850.2,176.1 L 860.9,176.1 L 871.5,176.1 L 882.1,176.1 L 892.8,176.1 L 903.4,176.1 L 914.0,176.1" class="lc-path lc-s2" stroke-dasharray="7 4" data-series="提前降低 TTL"/>
+<path d="M 64.0,328.0 L 74.6,328.0 L 85.2,328.0 L 95.9,328.0 L 106.5,328.0 L 117.1,328.0 L 127.8,328.0 L 138.4,328.0 L 149.0,328.0 L 159.6,328.0 L 170.2,328.0 L 180.9,328.0 L 191.5,328.0 L 202.1,328.0 L 212.8,328.0 L 223.4,328.0 L 234.0,328.0 L 244.6,328.0 L 255.2,328.0 L 265.9,328.0 L 276.5,328.0 L 287.1,328.0 L 297.8,328.0 L 308.4,328.0 L 319.0,327.6 L 329.6,326.3 L 340.2,324.3 L 350.9,321.4 L 361.5,317.9 L 372.1,313.4 L 382.8,308.7 L 393.4,303.3 L 404.0,297.3 L 414.6,291.4 L 425.2,285.6 L 435.9,280.4 L 446.5,275.7 L 457.1,271.9 L 467.8,269.0 L 478.4,267.0 L 489.0,266.0 L 499.6,265.8 L 510.2,265.8 L 520.9,265.8 L 531.5,265.8 L 542.1,265.8 L 552.8,265.8 L 563.4,265.8 L 574.0,265.8 L 584.6,265.8 L 595.2,265.8 L 605.9,265.8 L 616.5,265.8 L 627.1,265.8 L 637.8,265.8 L 648.4,265.8 L 659.0,265.8 L 669.6,265.8 L 680.2,265.8 L 690.9,265.8 L 701.5,265.8 L 712.1,265.8 L 722.8,265.8 L 733.4,265.8 L 744.0,265.8 L 754.6,265.8 L 765.2,265.8 L 775.9,265.8 L 786.5,265.8 L 797.1,265.8 L 807.8,265.8 L 818.4,265.8 L 829.0,265.8 L 839.6,265.8 L 850.2,265.8 L 860.9,265.8 L 871.5,265.8 L 882.1,265.8 L 892.8,265.8 L 903.4,265.8 L 914.0,265.8" class="lc-path lc-s3" stroke-dasharray="2 4" data-series="保留旧服务双跑"/>
+<path d="M 64.0,328.0 L 74.6,328.0 L 85.2,328.0 L 95.9,328.0 L 106.5,328.0 L 117.1,328.0 L 127.8,328.0 L 138.4,328.0 L 149.0,328.0 L 159.6,328.0 L 170.2,328.0 L 180.9,328.0 L 191.5,328.0 L 202.1,328.0 L 212.8,328.0 L 223.4,328.0 L 234.0,328.0 L 244.6,328.0 L 255.2,328.0 L 265.9,328.0 L 276.5,328.0 L 287.1,328.0 L 297.8,328.0 L 308.4,328.0 L 319.0,318.3 L 329.6,303.5 L 340.2,289.3 L 350.9,274.4 L 361.5,259.8 L 372.1,244.7 L 382.8,234.8 L 393.4,227.8 L 404.0,220.2 L 414.6,213.2 L 425.2,205.7 L 435.9,198.5 L 446.5,191.0 L 457.1,183.6 L 467.8,181.1 L 478.4,181.1 L 489.0,181.1 L 499.6,181.1 L 510.2,181.1 L 520.9,181.1 L 531.5,181.1 L 542.1,181.1 L 552.8,181.1 L 563.4,181.1 L 574.0,181.1 L 584.6,181.1 L 595.2,181.1 L 605.9,181.1 L 616.5,181.1 L 627.1,181.1 L 637.8,181.1 L 648.4,181.1 L 659.0,181.1 L 669.6,181.1 L 680.2,181.1 L 690.9,181.1 L 701.5,181.1 L 712.1,181.1 L 722.8,181.1 L 733.4,181.1 L 744.0,181.1 L 754.6,181.1 L 765.2,181.1 L 775.9,181.1 L 786.5,181.1 L 797.1,181.1 L 807.8,181.1 L 818.4,181.1 L 829.0,181.1 L 839.6,181.1 L 850.2,181.1 L 860.9,181.1 L 871.5,181.1 L 882.1,181.1 L 892.8,181.1 L 903.4,181.1 L 914.0,181.1" class="lc-path lc-s4" stroke-dasharray="10 3 2 3" data-series="降TTL + 旧服务双跑（推荐）"/>
+<rect x="64" y="44" width="850" height="284" class="lc-hit" data-plot="1"/>
+<line class="lc-cross" x1="0" y1="44" x2="0" y2="328" style="display:none"/>
+<g class="lc-dots"></g>
+</svg><div class="chart-tip" hidden></div><script type="application/json" class="lc-config">{"id": "cum-fail", "xs": [0.0, 30.0, 60.0, 90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0, 330.0, 360.0, 390.0, 420.0, 450.0, 480.0, 510.0, 540.0, 570.0, 600.0, 630.0, 660.0, 690.0, 720.0, 750.0, 780.0, 810.0, 840.0, 870.0, 900.0, 930.0, 960.0, 990.0, 1020.0, 1050.0, 1080.0, 1110.0, 1140.0, 1170.0, 1200.0, 1230.0, 1260.0, 1290.0, 1320.0, 1350.0, 1380.0, 1410.0, 1440.0, 1470.0, 1500.0, 1530.0, 1560.0, 1590.0, 1620.0, 1650.0, 1680.0, 1710.0, 1740.0, 1770.0, 1800.0, 1830.0, 1860.0, 1890.0, 1920.0, 1950.0, 1980.0, 2010.0, 2040.0, 2070.0, 2100.0, 2130.0, 2160.0, 2190.0, 2220.0, 2250.0, 2280.0, 2310.0, 2340.0, 2370.0, 2400.0], "ml": 64, "mr": 26, "mt": 44, "mb": 52, "pw": 850, "ph": 284, "x0": 0.0, "x1": 2400.0, "ymax": 1000, "series": [{"label": "骤然切换（基线）", "cls": "lc-s1", "dash": "", "ys": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 51.88, 103.81, 154.12, 206.5, 257.94, 310.88, 361.94, 411.56, 460.88, 507.62, 550.0, 584.38, 613.56, 635.94, 652.38, 666.12, 675.56, 681.5, 685.06, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0, 686.0]}, {"label": "提前降低 TTL", "cls": "lc-s2", "dash": "7 4", "ys": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 51.88, 103.81, 154.12, 206.5, 257.94, 310.88, 345.88, 370.5, 397.31, 421.94, 448.38, 473.62, 499.94, 526.06, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88, 534.88]}, {"label": "保留旧服务双跑", "cls": "lc-s3", "dash": "2 4", "ys": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.38, 6.0, 13.19, 23.19, 35.62, 51.44, 67.88, 87.06, 108.12, 129.0, 149.38, 167.5, 184.06, 197.44, 207.81, 214.81, 218.31, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19, 219.19]}, {"label": "降TTL + 旧服务双跑（推荐）", "cls": "lc-s4", "dash": "10 3 2 3", "ys": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 34.19, 86.12, 136.44, 188.81, 240.25, 293.19, 328.19, 352.81, 379.62, 404.25, 430.69, 455.94, 482.25, 508.38, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19, 517.19]}]}</script><div class="legend"><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s1" stroke-width="2.6"/></svg><span>骤然切换（基线）</span></span><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s2" stroke-width="2.6" stroke-dasharray="7 4"/></svg><span>提前降低 TTL</span></span><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s3" stroke-width="2.6" stroke-dasharray="2 4"/></svg><span>保留旧服务双跑</span></span><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s4" stroke-width="2.6" stroke-dasharray="10 3 2 3"/></svg><span>降TTL + 旧服务双跑（推荐）</span></span></div><figcaption class="sub" style="margin-top:8px">纵轴为实验开始以来累计失败请求的多种子平均值；竖线为委派切换与子区发布阶段。曲线抬升越晚、总量越低，收敛越好。鼠标移动可查看各策略逐桶数值。</figcaption></figure>
+    <figure class="card chart-card" id="fig-fail-rate" data-line-figure><svg viewBox="0 0 940 380" class="chart-svg" role="img" aria-label="图2 每 30s 桶失败请求数（均值）" data-linechart="fail-rate">
+<text x="64" y="22" class="chart-title">图2 每 30s 桶失败请求数（均值）</text>
+<line x1="64" y1="328.0" x2="914" y2="328.0" class="grid-line"/>
+<text x="54" y="332.0" text-anchor="end" class="axis-text">0</text>
+<line x1="64" y1="271.2" x2="914" y2="271.2" class="grid-line"/>
+<text x="54" y="275.2" text-anchor="end" class="axis-text">20</text>
+<line x1="64" y1="214.4" x2="914" y2="214.4" class="grid-line"/>
+<text x="54" y="218.4" text-anchor="end" class="axis-text">40</text>
+<line x1="64" y1="157.6" x2="914" y2="157.6" class="grid-line"/>
+<text x="54" y="161.6" text-anchor="end" class="axis-text">60</text>
+<line x1="64" y1="100.8" x2="914" y2="100.8" class="grid-line"/>
+<text x="54" y="104.8" text-anchor="end" class="axis-text">80</text>
+<line x1="64" y1="44.0" x2="914" y2="44.0" class="grid-line"/>
+<text x="54" y="48.0" text-anchor="end" class="axis-text">100</text>
+<line x1="64.0" y1="328" x2="64.0" y2="333" class="axis-line"/>
+<text x="64.0" y="350" text-anchor="middle" class="axis-text">0m</text>
+<line x1="170.2" y1="328" x2="170.2" y2="333" class="axis-line"/>
+<text x="170.2" y="350" text-anchor="middle" class="axis-text">5m</text>
+<line x1="276.5" y1="328" x2="276.5" y2="333" class="axis-line"/>
+<text x="276.5" y="350" text-anchor="middle" class="axis-text">10m</text>
+<line x1="382.8" y1="328" x2="382.8" y2="333" class="axis-line"/>
+<text x="382.8" y="350" text-anchor="middle" class="axis-text">15m</text>
+<line x1="489.0" y1="328" x2="489.0" y2="333" class="axis-line"/>
+<text x="489.0" y="350" text-anchor="middle" class="axis-text">20m</text>
+<line x1="595.2" y1="328" x2="595.2" y2="333" class="axis-line"/>
+<text x="595.2" y="350" text-anchor="middle" class="axis-text">25m</text>
+<line x1="701.5" y1="328" x2="701.5" y2="333" class="axis-line"/>
+<text x="701.5" y="350" text-anchor="middle" class="axis-text">30m</text>
+<line x1="807.8" y1="328" x2="807.8" y2="333" class="axis-line"/>
+<text x="807.8" y="350" text-anchor="middle" class="axis-text">35m</text>
+<line x1="914.0" y1="328" x2="914.0" y2="333" class="axis-line"/>
+<text x="914.0" y="350" text-anchor="middle" class="axis-text">40m</text>
+<text x="489.0" y="372" text-anchor="middle" class="axis-label">虚拟时间（分钟，t=0 为实验起点）</text>
+<text x="18" y="186.0" text-anchor="middle" class="axis-label" transform="rotate(-90 18 186.0)">失败请求数 / 30s</text>
+<line x1="319.0" y1="44" x2="319.0" y2="328" class="event-line"><title>委派切换 12m @ 720s</title></line>
+<text x="323.0" y="56.0" text-anchor="start" class="event-label">委派切换 12m</text>
+<line x1="382.8" y1="44" x2="382.8" y2="328" class="event-line"><title>部分① 15m @ 900s</title></line>
+<text x="386.8" y="70.0" text-anchor="start" class="event-label">部分① 15m</text>
+<line x1="467.8" y1="44" x2="467.8" y2="328" class="event-line"><title>部分② 19m @ 1140s</title></line>
+<text x="471.8" y="56.0" text-anchor="start" class="event-label">部分② 19m</text>
+<line x1="531.5" y1="44" x2="531.5" y2="328" class="event-line"><title>全量 22m @ 1320s</title></line>
+<text x="535.5" y="70.0" text-anchor="start" class="event-label">全量 22m</text>
+<path d="M 64.0,328.0 L 74.6,328.0 L 85.2,328.0 L 95.9,328.0 L 106.5,328.0 L 117.1,328.0 L 127.8,328.0 L 138.4,328.0 L 149.0,328.0 L 159.6,328.0 L 170.2,328.0 L 180.9,328.0 L 191.5,328.0 L 202.1,328.0 L 212.8,328.0 L 223.4,328.0 L 234.0,328.0 L 244.6,328.0 L 255.2,328.0 L 265.9,328.0 L 276.5,328.0 L 287.1,328.0 L 297.8,328.0 L 308.4,328.0 L 319.0,180.7 L 329.6,180.5 L 340.2,185.1 L 350.9,179.2 L 361.5,181.9 L 372.1,177.7 L 382.8,183.0 L 393.4,187.1 L 404.0,188.0 L 414.6,195.2 L 425.2,207.6 L 435.9,230.4 L 446.5,245.1 L 457.1,264.4 L 467.8,281.3 L 478.4,288.9 L 489.0,301.2 L 499.6,311.1 L 510.2,317.9 L 520.9,325.3 L 531.5,328.0 L 542.1,328.0 L 552.8,328.0 L 563.4,328.0 L 574.0,328.0 L 584.6,328.0 L 595.2,328.0 L 605.9,328.0 L 616.5,328.0 L 627.1,328.0 L 637.8,328.0 L 648.4,328.0 L 659.0,328.0 L 669.6,328.0 L 680.2,328.0 L 690.9,328.0 L 701.5,328.0 L 712.1,328.0 L 722.8,328.0 L 733.4,328.0 L 744.0,328.0 L 754.6,328.0 L 765.2,328.0 L 775.9,328.0 L 786.5,328.0 L 797.1,328.0 L 807.8,328.0 L 818.4,328.0 L 829.0,328.0 L 839.6,328.0 L 850.2,328.0 L 860.9,328.0 L 871.5,328.0 L 882.1,328.0 L 892.8,328.0 L 903.4,328.0 L 914.0,328.0" class="lc-path lc-s1" data-series="骤然切换（基线）"/>
+<path d="M 64.0,328.0 L 74.6,328.0 L 85.2,328.0 L 95.9,328.0 L 106.5,328.0 L 117.1,328.0 L 127.8,328.0 L 138.4,328.0 L 149.0,328.0 L 159.6,328.0 L 170.2,328.0 L 180.9,328.0 L 191.5,328.0 L 202.1,328.0 L 212.8,328.0 L 223.4,328.0 L 234.0,328.0 L 244.6,328.0 L 255.2,328.0 L 265.9,328.0 L 276.5,328.0 L 287.1,328.0 L 297.8,328.0 L 308.4,328.0 L 319.0,180.7 L 329.6,180.5 L 340.2,185.1 L 350.9,179.2 L 361.5,181.9 L 372.1,177.7 L 382.8,228.6 L 393.4,258.1 L 404.0,251.9 L 414.6,258.1 L 425.2,252.9 L 435.9,256.3 L 446.5,253.3 L 457.1,253.8 L 467.8,303.0 L 478.4,328.0 L 489.0,328.0 L 499.6,328.0 L 510.2,328.0 L 520.9,328.0 L 531.5,328.0 L 542.1,328.0 L 552.8,328.0 L 563.4,328.0 L 574.0,328.0 L 584.6,328.0 L 595.2,328.0 L 605.9,328.0 L 616.5,328.0 L 627.1,328.0 L 637.8,328.0 L 648.4,328.0 L 659.0,328.0 L 669.6,328.0 L 680.2,328.0 L 690.9,328.0 L 701.5,328.0 L 712.1,328.0 L 722.8,328.0 L 733.4,328.0 L 744.0,328.0 L 754.6,328.0 L 765.2,328.0 L 775.9,328.0 L 786.5,328.0 L 797.1,328.0 L 807.8,328.0 L 818.4,328.0 L 829.0,328.0 L 839.6,328.0 L 850.2,328.0 L 860.9,328.0 L 871.5,328.0 L 882.1,328.0 L 892.8,328.0 L 903.4,328.0 L 914.0,328.0" class="lc-path lc-s2" stroke-dasharray="7 4" data-series="提前降低 TTL"/>
+<path d="M 64.0,328.0 L 74.6,328.0 L 85.2,328.0 L 95.9,328.0 L 106.5,328.0 L 117.1,328.0 L 127.8,328.0 L 138.4,328.0 L 149.0,328.0 L 159.6,328.0 L 170.2,328.0 L 180.9,328.0 L 191.5,328.0 L 202.1,328.0 L 212.8,328.0 L 223.4,328.0 L 234.0,328.0 L 244.6,328.0 L 255.2,328.0 L 265.9,328.0 L 276.5,328.0 L 287.1,328.0 L 297.8,328.0 L 308.4,328.0 L 319.0,324.1 L 329.6,314.9 L 340.2,307.6 L 350.9,299.6 L 361.5,292.7 L 372.1,283.1 L 382.8,281.3 L 393.4,273.5 L 404.0,268.2 L 414.6,268.7 L 425.2,270.1 L 435.9,276.5 L 446.5,281.0 L 457.1,290.0 L 467.8,298.5 L 478.4,308.1 L 489.0,318.1 L 499.6,325.5 L 510.2,328.0 L 520.9,328.0 L 531.5,328.0 L 542.1,328.0 L 552.8,328.0 L 563.4,328.0 L 574.0,328.0 L 584.6,328.0 L 595.2,328.0 L 605.9,328.0 L 616.5,328.0 L 627.1,328.0 L 637.8,328.0 L 648.4,328.0 L 659.0,328.0 L 669.6,328.0 L 680.2,328.0 L 690.9,328.0 L 701.5,328.0 L 712.1,328.0 L 722.8,328.0 L 733.4,328.0 L 744.0,328.0 L 754.6,328.0 L 765.2,328.0 L 775.9,328.0 L 786.5,328.0 L 797.1,328.0 L 807.8,328.0 L 818.4,328.0 L 829.0,328.0 L 839.6,328.0 L 850.2,328.0 L 860.9,328.0 L 871.5,328.0 L 882.1,328.0 L 892.8,328.0 L 903.4,328.0 L 914.0,328.0" class="lc-path lc-s3" stroke-dasharray="2 4" data-series="保留旧服务双跑"/>
+<path d="M 64.0,328.0 L 74.6,328.0 L 85.2,328.0 L 95.9,328.0 L 106.5,328.0 L 117.1,328.0 L 127.8,328.0 L 138.4,328.0 L 149.0,328.0 L 159.6,328.0 L 170.2,328.0 L 180.9,328.0 L 191.5,328.0 L 202.1,328.0 L 212.8,328.0 L 223.4,328.0 L 234.0,328.0 L 244.6,328.0 L 255.2,328.0 L 265.9,328.0 L 276.5,328.0 L 287.1,328.0 L 297.8,328.0 L 308.4,328.0 L 319.0,230.9 L 329.6,180.5 L 340.2,185.1 L 350.9,179.2 L 361.5,181.9 L 372.1,177.7 L 382.8,228.6 L 393.4,258.1 L 404.0,251.9 L 414.6,258.1 L 425.2,252.9 L 435.9,256.3 L 446.5,253.3 L 457.1,253.8 L 467.8,303.0 L 478.4,328.0 L 489.0,328.0 L 499.6,328.0 L 510.2,328.0 L 520.9,328.0 L 531.5,328.0 L 542.1,328.0 L 552.8,328.0 L 563.4,328.0 L 574.0,328.0 L 584.6,328.0 L 595.2,328.0 L 605.9,328.0 L 616.5,328.0 L 627.1,328.0 L 637.8,328.0 L 648.4,328.0 L 659.0,328.0 L 669.6,328.0 L 680.2,328.0 L 690.9,328.0 L 701.5,328.0 L 712.1,328.0 L 722.8,328.0 L 733.4,328.0 L 744.0,328.0 L 754.6,328.0 L 765.2,328.0 L 775.9,328.0 L 786.5,328.0 L 797.1,328.0 L 807.8,328.0 L 818.4,328.0 L 829.0,328.0 L 839.6,328.0 L 850.2,328.0 L 860.9,328.0 L 871.5,328.0 L 882.1,328.0 L 892.8,328.0 L 903.4,328.0 L 914.0,328.0" class="lc-path lc-s4" stroke-dasharray="10 3 2 3" data-series="降TTL + 旧服务双跑（推荐）"/>
+<rect x="64" y="44" width="850" height="284" class="lc-hit" data-plot="1"/>
+<line class="lc-cross" x1="0" y1="44" x2="0" y2="328" style="display:none"/>
+<g class="lc-dots"></g>
+</svg><div class="chart-tip" hidden></div><script type="application/json" class="lc-config">{"id": "fail-rate", "xs": [0.0, 30.0, 60.0, 90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0, 330.0, 360.0, 390.0, 420.0, 450.0, 480.0, 510.0, 540.0, 570.0, 600.0, 630.0, 660.0, 690.0, 720.0, 750.0, 780.0, 810.0, 840.0, 870.0, 900.0, 930.0, 960.0, 990.0, 1020.0, 1050.0, 1080.0, 1110.0, 1140.0, 1170.0, 1200.0, 1230.0, 1260.0, 1290.0, 1320.0, 1350.0, 1380.0, 1410.0, 1440.0, 1470.0, 1500.0, 1530.0, 1560.0, 1590.0, 1620.0, 1650.0, 1680.0, 1710.0, 1740.0, 1770.0, 1800.0, 1830.0, 1860.0, 1890.0, 1920.0, 1950.0, 1980.0, 2010.0, 2040.0, 2070.0, 2100.0, 2130.0, 2160.0, 2190.0, 2220.0, 2250.0, 2280.0, 2310.0, 2340.0, 2370.0, 2400.0], "ml": 64, "mr": 26, "mt": 44, "mb": 52, "pw": 850, "ph": 284, "x0": 0.0, "x1": 2400.0, "ymax": 100, "series": [{"label": "骤然切换（基线）", "cls": "lc-s1", "dash": "", "ys": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 51.88, 51.94, 50.31, 52.38, 51.44, 52.94, 51.06, 49.62, 49.31, 46.75, 42.38, 34.38, 29.19, 22.38, 16.44, 13.75, 9.44, 5.94, 3.56, 0.94, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"label": "提前降低 TTL", "cls": "lc-s2", "dash": "7 4", "ys": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 51.88, 51.94, 50.31, 52.38, 51.44, 52.94, 35.0, 24.62, 26.81, 24.62, 26.44, 25.25, 26.31, 26.12, 8.81, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"label": "保留旧服务双跑", "cls": "lc-s3", "dash": "2 4", "ys": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.38, 4.62, 7.19, 10.0, 12.44, 15.81, 16.44, 19.19, 21.06, 20.88, 20.38, 18.12, 16.56, 13.38, 10.38, 7.0, 3.5, 0.88, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"label": "降TTL + 旧服务双跑（推荐）", "cls": "lc-s4", "dash": "10 3 2 3", "ys": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34.19, 51.94, 50.31, 52.38, 51.44, 52.94, 35.0, 24.62, 26.81, 24.62, 26.44, 25.25, 26.31, 26.12, 8.81, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}]}</script><div class="legend"><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s1" stroke-width="2.6"/></svg><span>骤然切换（基线）</span></span><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s2" stroke-width="2.6" stroke-dasharray="7 4"/></svg><span>提前降低 TTL</span></span><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s3" stroke-width="2.6" stroke-dasharray="2 4"/></svg><span>保留旧服务双跑</span></span><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s4" stroke-width="2.6" stroke-dasharray="10 3 2 3"/></svg><span>降TTL + 旧服务双跑（推荐）</span></span></div><figcaption class="sub" style="margin-top:8px">失败波的时间分布：骤然基线上的双峰（旧委派死链 + 缺口否定缓存）与 TTL 策略在缺口期的高频短失败形成对比。</figcaption></figure>
+    <figure class="card chart-card" id="fig-oldq" data-line-figure><svg viewBox="0 0 940 380" class="chart-svg" role="img" aria-label="图3 到达旧 NS 的客户端查询量衰减（均值）" data-linechart="oldq">
+<text x="64" y="22" class="chart-title">图3 到达旧 NS 的客户端查询量衰减（均值）</text>
+<line x1="64" y1="328.0" x2="914" y2="328.0" class="grid-line"/>
+<text x="54" y="332.0" text-anchor="end" class="axis-text">0</text>
+<line x1="64" y1="271.2" x2="914" y2="271.2" class="grid-line"/>
+<text x="54" y="275.2" text-anchor="end" class="axis-text">5</text>
+<line x1="64" y1="214.4" x2="914" y2="214.4" class="grid-line"/>
+<text x="54" y="218.4" text-anchor="end" class="axis-text">10</text>
+<line x1="64" y1="157.6" x2="914" y2="157.6" class="grid-line"/>
+<text x="54" y="161.6" text-anchor="end" class="axis-text">15</text>
+<line x1="64" y1="100.8" x2="914" y2="100.8" class="grid-line"/>
+<text x="54" y="104.8" text-anchor="end" class="axis-text">20</text>
+<line x1="64" y1="44.0" x2="914" y2="44.0" class="grid-line"/>
+<text x="54" y="48.0" text-anchor="end" class="axis-text">25</text>
+<line x1="64.0" y1="328" x2="64.0" y2="333" class="axis-line"/>
+<text x="64.0" y="350" text-anchor="middle" class="axis-text">0m</text>
+<line x1="170.2" y1="328" x2="170.2" y2="333" class="axis-line"/>
+<text x="170.2" y="350" text-anchor="middle" class="axis-text">5m</text>
+<line x1="276.5" y1="328" x2="276.5" y2="333" class="axis-line"/>
+<text x="276.5" y="350" text-anchor="middle" class="axis-text">10m</text>
+<line x1="382.8" y1="328" x2="382.8" y2="333" class="axis-line"/>
+<text x="382.8" y="350" text-anchor="middle" class="axis-text">15m</text>
+<line x1="489.0" y1="328" x2="489.0" y2="333" class="axis-line"/>
+<text x="489.0" y="350" text-anchor="middle" class="axis-text">20m</text>
+<line x1="595.2" y1="328" x2="595.2" y2="333" class="axis-line"/>
+<text x="595.2" y="350" text-anchor="middle" class="axis-text">25m</text>
+<line x1="701.5" y1="328" x2="701.5" y2="333" class="axis-line"/>
+<text x="701.5" y="350" text-anchor="middle" class="axis-text">30m</text>
+<line x1="807.8" y1="328" x2="807.8" y2="333" class="axis-line"/>
+<text x="807.8" y="350" text-anchor="middle" class="axis-text">35m</text>
+<line x1="914.0" y1="328" x2="914.0" y2="333" class="axis-line"/>
+<text x="914.0" y="350" text-anchor="middle" class="axis-text">40m</text>
+<text x="489.0" y="372" text-anchor="middle" class="axis-label">虚拟时间（分钟，t=0 为实验起点）</text>
+<text x="18" y="186.0" text-anchor="middle" class="axis-label" transform="rotate(-90 18 186.0)">旧NS客户端查询 / 30s</text>
+<line x1="319.0" y1="44" x2="319.0" y2="328" class="event-line"><title>委派切换 12m @ 720s</title></line>
+<text x="323.0" y="56.0" text-anchor="start" class="event-label">委派切换 12m</text>
+<line x1="382.8" y1="44" x2="382.8" y2="328" class="event-line"><title>部分① 15m @ 900s</title></line>
+<text x="386.8" y="70.0" text-anchor="start" class="event-label">部分① 15m</text>
+<line x1="467.8" y1="44" x2="467.8" y2="328" class="event-line"><title>部分② 19m @ 1140s</title></line>
+<text x="471.8" y="56.0" text-anchor="start" class="event-label">部分② 19m</text>
+<line x1="531.5" y1="44" x2="531.5" y2="328" class="event-line"><title>全量 22m @ 1320s</title></line>
+<text x="535.5" y="70.0" text-anchor="start" class="event-label">全量 22m</text>
+<line x1="319.0" y1="44" x2="319.0" y2="328" class="event-line lc-s1"><title>骤然切换（基线） 平均实际下线（切换后 0s） @ 720s</title></line>
+<line x1="319.0" y1="44" x2="319.0" y2="328" class="event-line lc-s2"><title>提前降低 TTL 平均实际下线（切换后 0s） @ 720s</title></line>
+<line x1="542.2" y1="44" x2="542.2" y2="328" class="event-line lc-s3"><title>保留旧服务双跑 平均实际下线（切换后 630s） @ 1350s</title></line>
+<line x1="361.5" y1="44" x2="361.5" y2="328" class="event-line lc-s4"><title>降TTL + 旧服务双跑（推荐） 平均实际下线（切换后 120s） @ 840s</title></line>
+<path d="M 64.0,301.8 L 74.6,308.1 L 85.2,300.3 L 95.9,303.1 L 106.5,298.9 L 117.1,292.6 L 127.8,296.8 L 138.4,301.8 L 149.0,305.3 L 159.6,305.3 L 170.2,302.4 L 180.9,305.3 L 191.5,298.9 L 202.1,305.3 L 212.8,299.6 L 223.4,290.4 L 234.0,298.2 L 244.6,303.9 L 255.2,303.9 L 265.9,303.1 L 276.5,303.1 L 287.1,305.3 L 297.8,297.4 L 308.4,306.6 L 319.0,328.0 L 329.6,328.0 L 340.2,328.0 L 350.9,328.0 L 361.5,328.0 L 372.1,328.0 L 382.8,328.0 L 393.4,328.0 L 404.0,328.0 L 414.6,328.0 L 425.2,328.0 L 435.9,328.0 L 446.5,328.0 L 457.1,328.0 L 467.8,328.0 L 478.4,328.0 L 489.0,328.0 L 499.6,328.0 L 510.2,328.0 L 520.9,328.0 L 531.5,328.0 L 542.1,328.0 L 552.8,328.0 L 563.4,328.0 L 574.0,328.0 L 584.6,328.0 L 595.2,328.0 L 605.9,328.0 L 616.5,328.0 L 627.1,328.0 L 637.8,328.0 L 648.4,328.0 L 659.0,328.0 L 669.6,328.0 L 680.2,328.0 L 690.9,328.0 L 701.5,328.0 L 712.1,328.0 L 722.8,328.0 L 733.4,328.0 L 744.0,328.0 L 754.6,328.0 L 765.2,328.0 L 775.9,328.0 L 786.5,328.0 L 797.1,328.0 L 807.8,328.0 L 818.4,328.0 L 829.0,328.0 L 839.6,328.0 L 850.2,328.0 L 860.9,328.0 L 871.5,328.0 L 882.1,328.0 L 892.8,328.0 L 903.4,328.0 L 914.0,328.0" class="lc-path lc-s1" data-series="骤然切换（基线）"/>
+<path d="M 64.0,301.8 L 74.6,286.9 L 85.2,263.4 L 95.9,246.3 L 106.5,218.7 L 117.1,179.0 L 127.8,150.6 L 138.4,132.7 L 149.0,120.7 L 159.6,91.6 L 170.2,90.1 L 180.9,86.6 L 191.5,89.4 L 202.1,98.0 L 212.8,90.1 L 223.4,88.1 L 234.0,88.1 L 244.6,91.6 L 255.2,93.8 L 265.9,96.5 L 276.5,82.4 L 287.1,83.8 L 297.8,88.8 L 308.4,95.1 L 319.0,328.0 L 329.6,328.0 L 340.2,328.0 L 350.9,328.0 L 361.5,328.0 L 372.1,328.0 L 382.8,328.0 L 393.4,328.0 L 404.0,328.0 L 414.6,328.0 L 425.2,328.0 L 435.9,328.0 L 446.5,328.0 L 457.1,328.0 L 467.8,328.0 L 478.4,328.0 L 489.0,328.0 L 499.6,328.0 L 510.2,328.0 L 520.9,328.0 L 531.5,328.0 L 542.1,328.0 L 552.8,328.0 L 563.4,328.0 L 574.0,328.0 L 584.6,328.0 L 595.2,328.0 L 605.9,328.0 L 616.5,328.0 L 627.1,328.0 L 637.8,328.0 L 648.4,328.0 L 659.0,328.0 L 669.6,328.0 L 680.2,328.0 L 690.9,328.0 L 701.5,328.0 L 712.1,328.0 L 722.8,328.0 L 733.4,328.0 L 744.0,328.0 L 754.6,328.0 L 765.2,328.0 L 775.9,328.0 L 786.5,328.0 L 797.1,328.0 L 807.8,328.0 L 818.4,328.0 L 829.0,328.0 L 839.6,328.0 L 850.2,328.0 L 860.9,328.0 L 871.5,328.0 L 882.1,328.0 L 892.8,328.0 L 903.4,328.0 L 914.0,328.0" class="lc-path lc-s2" stroke-dasharray="7 4" data-series="提前降低 TTL"/>
+<path d="M 64.0,301.8 L 74.6,308.1 L 85.2,300.3 L 95.9,303.1 L 106.5,298.9 L 117.1,292.6 L 127.8,296.8 L 138.4,301.8 L 149.0,305.3 L 159.6,305.3 L 170.2,302.4 L 180.9,305.3 L 191.5,298.9 L 202.1,305.3 L 212.8,299.6 L 223.4,290.4 L 234.0,298.2 L 244.6,303.9 L 255.2,303.9 L 265.9,303.1 L 276.5,303.1 L 287.1,305.3 L 297.8,297.4 L 308.4,306.6 L 319.0,311.0 L 329.6,307.4 L 340.2,315.3 L 350.9,314.5 L 361.5,316.6 L 372.1,317.3 L 382.8,316.0 L 393.4,318.8 L 404.0,317.3 L 414.6,313.1 L 425.2,326.6 L 435.9,328.0 L 446.5,328.0 L 457.1,328.0 L 467.8,328.0 L 478.4,328.0 L 489.0,328.0 L 499.6,328.0 L 510.2,328.0 L 520.9,328.0 L 531.5,328.0 L 542.1,328.0 L 552.8,328.0 L 563.4,328.0 L 574.0,328.0 L 584.6,328.0 L 595.2,328.0 L 605.9,328.0 L 616.5,328.0 L 627.1,328.0 L 637.8,328.0 L 648.4,328.0 L 659.0,328.0 L 669.6,328.0 L 680.2,328.0 L 690.9,328.0 L 701.5,328.0 L 712.1,328.0 L 722.8,328.0 L 733.4,328.0 L 744.0,328.0 L 754.6,328.0 L 765.2,328.0 L 775.9,328.0 L 786.5,328.0 L 797.1,328.0 L 807.8,328.0 L 818.4,328.0 L 829.0,328.0 L 839.6,328.0 L 850.2,328.0 L 860.9,328.0 L 871.5,328.0 L 882.1,328.0 L 892.8,328.0 L 903.4,328.0 L 914.0,328.0" class="lc-path lc-s3" stroke-dasharray="2 4" data-series="保留旧服务双跑"/>
+<path d="M 64.0,301.8 L 74.6,286.9 L 85.2,263.4 L 95.9,246.3 L 106.5,218.7 L 117.1,179.0 L 127.8,150.6 L 138.4,132.7 L 149.0,120.7 L 159.6,91.6 L 170.2,90.1 L 180.9,86.6 L 191.5,89.4 L 202.1,98.0 L 212.8,90.1 L 223.4,88.1 L 234.0,88.1 L 244.6,91.6 L 255.2,93.8 L 265.9,96.5 L 276.5,82.4 L 287.1,83.8 L 297.8,88.8 L 308.4,95.1 L 319.0,328.0 L 329.6,328.0 L 340.2,328.0 L 350.9,328.0 L 361.5,328.0 L 372.1,328.0 L 382.8,328.0 L 393.4,328.0 L 404.0,328.0 L 414.6,328.0 L 425.2,328.0 L 435.9,328.0 L 446.5,328.0 L 457.1,328.0 L 467.8,328.0 L 478.4,328.0 L 489.0,328.0 L 499.6,328.0 L 510.2,328.0 L 520.9,328.0 L 531.5,328.0 L 542.1,328.0 L 552.8,328.0 L 563.4,328.0 L 574.0,328.0 L 584.6,328.0 L 595.2,328.0 L 605.9,328.0 L 616.5,328.0 L 627.1,328.0 L 637.8,328.0 L 648.4,328.0 L 659.0,328.0 L 669.6,328.0 L 680.2,328.0 L 690.9,328.0 L 701.5,328.0 L 712.1,328.0 L 722.8,328.0 L 733.4,328.0 L 744.0,328.0 L 754.6,328.0 L 765.2,328.0 L 775.9,328.0 L 786.5,328.0 L 797.1,328.0 L 807.8,328.0 L 818.4,328.0 L 829.0,328.0 L 839.6,328.0 L 850.2,328.0 L 860.9,328.0 L 871.5,328.0 L 882.1,328.0 L 892.8,328.0 L 903.4,328.0 L 914.0,328.0" class="lc-path lc-s4" stroke-dasharray="10 3 2 3" data-series="降TTL + 旧服务双跑（推荐）"/>
+<rect x="64" y="44" width="850" height="284" class="lc-hit" data-plot="1"/>
+<line class="lc-cross" x1="0" y1="44" x2="0" y2="328" style="display:none"/>
+<g class="lc-dots"></g>
+</svg><div class="chart-tip" hidden></div><script type="application/json" class="lc-config">{"id": "oldq", "xs": [0.0, 30.0, 60.0, 90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0, 330.0, 360.0, 390.0, 420.0, 450.0, 480.0, 510.0, 540.0, 570.0, 600.0, 630.0, 660.0, 690.0, 720.0, 750.0, 780.0, 810.0, 840.0, 870.0, 900.0, 930.0, 960.0, 990.0, 1020.0, 1050.0, 1080.0, 1110.0, 1140.0, 1170.0, 1200.0, 1230.0, 1260.0, 1290.0, 1320.0, 1350.0, 1380.0, 1410.0, 1440.0, 1470.0, 1500.0, 1530.0, 1560.0, 1590.0, 1620.0, 1650.0, 1680.0, 1710.0, 1740.0, 1770.0, 1800.0, 1830.0, 1860.0, 1890.0, 1920.0, 1950.0, 1980.0, 2010.0, 2040.0, 2070.0, 2100.0, 2130.0, 2160.0, 2190.0, 2220.0, 2250.0, 2280.0, 2310.0, 2340.0, 2370.0, 2400.0], "ml": 64, "mr": 26, "mt": 44, "mb": 52, "pw": 850, "ph": 284, "x0": 0.0, "x1": 2400.0, "ymax": 25, "series": [{"label": "骤然切换（基线）", "cls": "lc-s1", "dash": "", "ys": [2.31, 1.75, 2.44, 2.19, 2.56, 3.12, 2.75, 2.31, 2.0, 2.0, 2.25, 2.0, 2.56, 2.0, 2.5, 3.31, 2.62, 2.12, 2.12, 2.19, 2.19, 2.0, 2.69, 1.88, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"label": "提前降低 TTL", "cls": "lc-s2", "dash": "7 4", "ys": [2.31, 3.62, 5.69, 7.19, 9.62, 13.12, 15.62, 17.19, 18.25, 20.81, 20.94, 21.25, 21.0, 20.25, 20.94, 21.12, 21.12, 20.81, 20.62, 20.38, 21.62, 21.5, 21.06, 20.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"label": "保留旧服务双跑", "cls": "lc-s3", "dash": "2 4", "ys": [2.31, 1.75, 2.44, 2.19, 2.56, 3.12, 2.75, 2.31, 2.0, 2.0, 2.25, 2.0, 2.56, 2.0, 2.5, 3.31, 2.62, 2.12, 2.12, 2.19, 2.19, 2.0, 2.69, 1.88, 1.5, 1.81, 1.12, 1.19, 1.0, 0.94, 1.06, 0.81, 0.94, 1.31, 0.12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"label": "降TTL + 旧服务双跑（推荐）", "cls": "lc-s4", "dash": "10 3 2 3", "ys": [2.31, 3.62, 5.69, 7.19, 9.62, 13.12, 15.62, 17.19, 18.25, 20.81, 20.94, 21.25, 21.0, 20.25, 20.94, 21.12, 21.12, 20.81, 20.62, 20.38, 21.62, 21.5, 21.06, 20.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}]}</script><div class="legend"><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s1" stroke-width="2.6"/></svg><span>骤然切换（基线）</span></span><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s2" stroke-width="2.6" stroke-dasharray="7 4"/></svg><span>提前降低 TTL</span></span><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s3" stroke-width="2.6" stroke-dasharray="2 4"/></svg><span>保留旧服务双跑</span></span><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s4" stroke-width="2.6" stroke-dasharray="10 3 2 3"/></svg><span>降TTL + 旧服务双跑（推荐）</span></span></div><figcaption class="sub" style="margin-top:8px">旧 NS 收到的权威客户端查询量（30s 桶，多种子均值）。提前降 TTL 的两条曲线在切换前本就更高（TTL=30s 使缓存约每 30s 刷新一次，而非 600s）；关键信号是各曲线在委派切换/实际下线竖线处归零的时刻——immediate 策略在 12m 切换即归零（旧 NS 被关机），planner 策略则在彩色下线竖线处才归零，且双跑期间仍有少量残余查询被旧服务承接。彩色竖线为各策略平均实际下线时刻（数值见上方主表）。</figcaption></figure>
+    <figure class="card chart-card" id="fig-neg" data-line-figure><svg viewBox="0 0 940 380" class="chart-svg" role="img" aria-label="图4 存活否定缓存条目数（24 客户端合计均值）" data-linechart="neg">
+<text x="64" y="22" class="chart-title">图4 存活否定缓存条目数（24 客户端合计均值）</text>
+<line x1="64" y1="328.0" x2="914" y2="328.0" class="grid-line"/>
+<text x="54" y="332.0" text-anchor="end" class="axis-text">0</text>
+<line x1="64" y1="271.2" x2="914" y2="271.2" class="grid-line"/>
+<text x="54" y="275.2" text-anchor="end" class="axis-text">5</text>
+<line x1="64" y1="214.4" x2="914" y2="214.4" class="grid-line"/>
+<text x="54" y="218.4" text-anchor="end" class="axis-text">10</text>
+<line x1="64" y1="157.6" x2="914" y2="157.6" class="grid-line"/>
+<text x="54" y="161.6" text-anchor="end" class="axis-text">15</text>
+<line x1="64" y1="100.8" x2="914" y2="100.8" class="grid-line"/>
+<text x="54" y="104.8" text-anchor="end" class="axis-text">20</text>
+<line x1="64" y1="44.0" x2="914" y2="44.0" class="grid-line"/>
+<text x="54" y="48.0" text-anchor="end" class="axis-text">25</text>
+<line x1="64.0" y1="328" x2="64.0" y2="333" class="axis-line"/>
+<text x="64.0" y="350" text-anchor="middle" class="axis-text">0m</text>
+<line x1="170.2" y1="328" x2="170.2" y2="333" class="axis-line"/>
+<text x="170.2" y="350" text-anchor="middle" class="axis-text">5m</text>
+<line x1="276.5" y1="328" x2="276.5" y2="333" class="axis-line"/>
+<text x="276.5" y="350" text-anchor="middle" class="axis-text">10m</text>
+<line x1="382.8" y1="328" x2="382.8" y2="333" class="axis-line"/>
+<text x="382.8" y="350" text-anchor="middle" class="axis-text">15m</text>
+<line x1="489.0" y1="328" x2="489.0" y2="333" class="axis-line"/>
+<text x="489.0" y="350" text-anchor="middle" class="axis-text">20m</text>
+<line x1="595.2" y1="328" x2="595.2" y2="333" class="axis-line"/>
+<text x="595.2" y="350" text-anchor="middle" class="axis-text">25m</text>
+<line x1="701.5" y1="328" x2="701.5" y2="333" class="axis-line"/>
+<text x="701.5" y="350" text-anchor="middle" class="axis-text">30m</text>
+<line x1="807.8" y1="328" x2="807.8" y2="333" class="axis-line"/>
+<text x="807.8" y="350" text-anchor="middle" class="axis-text">35m</text>
+<line x1="914.0" y1="328" x2="914.0" y2="333" class="axis-line"/>
+<text x="914.0" y="350" text-anchor="middle" class="axis-text">40m</text>
+<text x="489.0" y="372" text-anchor="middle" class="axis-label">虚拟时间（分钟，t=0 为实验起点）</text>
+<text x="18" y="186.0" text-anchor="middle" class="axis-label" transform="rotate(-90 18 186.0)">否定缓存条目数</text>
+<line x1="319.0" y1="44" x2="319.0" y2="328" class="event-line"><title>委派切换 12m @ 720s</title></line>
+<text x="323.0" y="56.0" text-anchor="start" class="event-label">委派切换 12m</text>
+<line x1="382.8" y1="44" x2="382.8" y2="328" class="event-line"><title>部分① 15m @ 900s</title></line>
+<text x="386.8" y="70.0" text-anchor="start" class="event-label">部分① 15m</text>
+<line x1="467.8" y1="44" x2="467.8" y2="328" class="event-line"><title>部分② 19m @ 1140s</title></line>
+<text x="471.8" y="56.0" text-anchor="start" class="event-label">部分② 19m</text>
+<line x1="531.5" y1="44" x2="531.5" y2="328" class="event-line"><title>全量 22m @ 1320s</title></line>
+<text x="535.5" y="70.0" text-anchor="start" class="event-label">全量 22m</text>
+<path d="M 64.0,328.0 L 74.6,328.0 L 85.2,328.0 L 95.9,328.0 L 106.5,328.0 L 117.1,328.0 L 127.8,328.0 L 138.4,328.0 L 149.0,328.0 L 159.6,328.0 L 170.2,328.0 L 180.9,328.0 L 191.5,328.0 L 202.1,328.0 L 212.8,328.0 L 223.4,328.0 L 234.0,328.0 L 244.6,328.0 L 255.2,328.0 L 265.9,328.0 L 276.5,328.0 L 287.1,328.0 L 297.8,328.0 L 308.4,328.0 L 319.0,322.3 L 329.6,306.0 L 340.2,292.7 L 350.9,276.4 L 361.5,264.6 L 372.1,251.0 L 382.8,242.7 L 393.4,230.6 L 404.0,220.9 L 414.6,223.4 L 425.2,226.8 L 435.9,246.3 L 446.5,264.7 L 457.1,285.7 L 467.8,301.4 L 478.4,310.2 L 489.0,319.0 L 499.6,325.4 L 510.2,328.0 L 520.9,328.0 L 531.5,328.0 L 542.1,328.0 L 552.8,328.0 L 563.4,328.0 L 574.0,328.0 L 584.6,328.0 L 595.2,328.0 L 605.9,328.0 L 616.5,328.0 L 627.1,328.0 L 637.8,328.0 L 648.4,328.0 L 659.0,328.0 L 669.6,328.0 L 680.2,328.0 L 690.9,328.0 L 701.5,328.0 L 712.1,328.0 L 722.8,328.0 L 733.4,328.0 L 744.0,328.0 L 754.6,328.0 L 765.2,328.0 L 775.9,328.0 L 786.5,328.0 L 797.1,328.0 L 807.8,328.0 L 818.4,328.0 L 829.0,328.0 L 839.6,328.0 L 850.2,328.0 L 860.9,328.0 L 871.5,328.0 L 882.1,328.0 L 892.8,328.0 L 903.4,328.0 L 914.0,328.0" class="lc-path lc-s1" data-series="骤然切换（基线）"/>
+<path d="M 64.0,328.0 L 74.6,328.0 L 85.2,328.0 L 95.9,328.0 L 106.5,328.0 L 117.1,328.0 L 127.8,328.0 L 138.4,328.0 L 149.0,328.0 L 159.6,328.0 L 170.2,328.0 L 180.9,328.0 L 191.5,328.0 L 202.1,328.0 L 212.8,328.0 L 223.4,328.0 L 234.0,328.0 L 244.6,328.0 L 255.2,328.0 L 265.9,328.0 L 276.5,328.0 L 287.1,328.0 L 297.8,328.0 L 308.4,328.0 L 319.0,188.4 L 329.6,89.4 L 340.2,89.6 L 350.9,89.4 L 361.5,90.1 L 372.1,90.7 L 382.8,159.3 L 393.4,214.1 L 404.0,204.3 L 414.6,211.9 L 425.2,208.2 L 435.9,210.1 L 446.5,209.7 L 457.1,208.0 L 467.8,279.6 L 478.4,328.0 L 489.0,328.0 L 499.6,328.0 L 510.2,328.0 L 520.9,328.0 L 531.5,328.0 L 542.1,328.0 L 552.8,328.0 L 563.4,328.0 L 574.0,328.0 L 584.6,328.0 L 595.2,328.0 L 605.9,328.0 L 616.5,328.0 L 627.1,328.0 L 637.8,328.0 L 648.4,328.0 L 659.0,328.0 L 669.6,328.0 L 680.2,328.0 L 690.9,328.0 L 701.5,328.0 L 712.1,328.0 L 722.8,328.0 L 733.4,328.0 L 744.0,328.0 L 754.6,328.0 L 765.2,328.0 L 775.9,328.0 L 786.5,328.0 L 797.1,328.0 L 807.8,328.0 L 818.4,328.0 L 829.0,328.0 L 839.6,328.0 L 850.2,328.0 L 860.9,328.0 L 871.5,328.0 L 882.1,328.0 L 892.8,328.0 L 903.4,328.0 L 914.0,328.0" class="lc-path lc-s2" stroke-dasharray="7 4" data-series="提前降低 TTL"/>
+<path d="M 64.0,328.0 L 74.6,328.0 L 85.2,328.0 L 95.9,328.0 L 106.5,328.0 L 117.1,328.0 L 127.8,328.0 L 138.4,328.0 L 149.0,328.0 L 159.6,328.0 L 170.2,328.0 L 180.9,328.0 L 191.5,328.0 L 202.1,328.0 L 212.8,328.0 L 223.4,328.0 L 234.0,328.0 L 244.6,328.0 L 255.2,328.0 L 265.9,328.0 L 276.5,328.0 L 287.1,328.0 L 297.8,328.0 L 308.4,328.0 L 319.0,322.3 L 329.6,306.0 L 340.2,292.7 L 350.9,276.4 L 361.5,264.6 L 372.1,251.0 L 382.8,242.7 L 393.4,230.6 L 404.0,220.9 L 414.6,223.4 L 425.2,223.7 L 435.9,235.5 L 446.5,244.6 L 457.1,258.6 L 467.8,274.6 L 478.4,291.1 L 489.0,309.3 L 499.6,322.8 L 510.2,328.0 L 520.9,328.0 L 531.5,328.0 L 542.1,328.0 L 552.8,328.0 L 563.4,328.0 L 574.0,328.0 L 584.6,328.0 L 595.2,328.0 L 605.9,328.0 L 616.5,328.0 L 627.1,328.0 L 637.8,328.0 L 648.4,328.0 L 659.0,328.0 L 669.6,328.0 L 680.2,328.0 L 690.9,328.0 L 701.5,328.0 L 712.1,328.0 L 722.8,328.0 L 733.4,328.0 L 744.0,328.0 L 754.6,328.0 L 765.2,328.0 L 775.9,328.0 L 786.5,328.0 L 797.1,328.0 L 807.8,328.0 L 818.4,328.0 L 829.0,328.0 L 839.6,328.0 L 850.2,328.0 L 860.9,328.0 L 871.5,328.0 L 882.1,328.0 L 892.8,328.0 L 903.4,328.0 L 914.0,328.0" class="lc-path lc-s3" stroke-dasharray="2 4" data-series="保留旧服务双跑"/>
+<path d="M 64.0,328.0 L 74.6,328.0 L 85.2,328.0 L 95.9,328.0 L 106.5,328.0 L 117.1,328.0 L 127.8,328.0 L 138.4,328.0 L 149.0,328.0 L 159.6,328.0 L 170.2,328.0 L 180.9,328.0 L 191.5,328.0 L 202.1,328.0 L 212.8,328.0 L 223.4,328.0 L 234.0,328.0 L 244.6,328.0 L 255.2,328.0 L 265.9,328.0 L 276.5,328.0 L 287.1,328.0 L 297.8,328.0 L 308.4,328.0 L 319.0,188.4 L 329.6,89.4 L 340.2,89.6 L 350.9,89.4 L 361.5,90.1 L 372.1,90.7 L 382.8,159.3 L 393.4,214.1 L 404.0,204.3 L 414.6,211.9 L 425.2,208.2 L 435.9,210.1 L 446.5,209.7 L 457.1,208.0 L 467.8,279.6 L 478.4,328.0 L 489.0,328.0 L 499.6,328.0 L 510.2,328.0 L 520.9,328.0 L 531.5,328.0 L 542.1,328.0 L 552.8,328.0 L 563.4,328.0 L 574.0,328.0 L 584.6,328.0 L 595.2,328.0 L 605.9,328.0 L 616.5,328.0 L 627.1,328.0 L 637.8,328.0 L 648.4,328.0 L 659.0,328.0 L 669.6,328.0 L 680.2,328.0 L 690.9,328.0 L 701.5,328.0 L 712.1,328.0 L 722.8,328.0 L 733.4,328.0 L 744.0,328.0 L 754.6,328.0 L 765.2,328.0 L 775.9,328.0 L 786.5,328.0 L 797.1,328.0 L 807.8,328.0 L 818.4,328.0 L 829.0,328.0 L 839.6,328.0 L 850.2,328.0 L 860.9,328.0 L 871.5,328.0 L 882.1,328.0 L 892.8,328.0 L 903.4,328.0 L 914.0,328.0" class="lc-path lc-s4" stroke-dasharray="10 3 2 3" data-series="降TTL + 旧服务双跑（推荐）"/>
+<rect x="64" y="44" width="850" height="284" class="lc-hit" data-plot="1"/>
+<line class="lc-cross" x1="0" y1="44" x2="0" y2="328" style="display:none"/>
+<g class="lc-dots"></g>
+</svg><div class="chart-tip" hidden></div><script type="application/json" class="lc-config">{"id": "neg", "xs": [0.0, 30.0, 60.0, 90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0, 330.0, 360.0, 390.0, 420.0, 450.0, 480.0, 510.0, 540.0, 570.0, 600.0, 630.0, 660.0, 690.0, 720.0, 750.0, 780.0, 810.0, 840.0, 870.0, 900.0, 930.0, 960.0, 990.0, 1020.0, 1050.0, 1080.0, 1110.0, 1140.0, 1170.0, 1200.0, 1230.0, 1260.0, 1290.0, 1320.0, 1350.0, 1380.0, 1410.0, 1440.0, 1470.0, 1500.0, 1530.0, 1560.0, 1590.0, 1620.0, 1650.0, 1680.0, 1710.0, 1740.0, 1770.0, 1800.0, 1830.0, 1860.0, 1890.0, 1920.0, 1950.0, 1980.0, 2010.0, 2040.0, 2070.0, 2100.0, 2130.0, 2160.0, 2190.0, 2220.0, 2250.0, 2280.0, 2310.0, 2340.0, 2370.0, 2400.0], "ml": 64, "mr": 26, "mt": 44, "mb": 52, "pw": 850, "ph": 284, "x0": 0.0, "x1": 2400.0, "ymax": 25, "series": [{"label": "骤然切换（基线）", "cls": "lc-s1", "dash": "", "ys": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 1.94, 3.11, 4.54, 5.58, 6.78, 7.51, 8.57, 9.43, 9.21, 8.91, 7.19, 5.57, 3.72, 2.34, 1.57, 0.79, 0.23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"label": "提前降低 TTL", "cls": "lc-s2", "dash": "7 4", "ys": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12.29, 21.0, 20.99, 21.0, 20.94, 20.89, 14.85, 10.03, 10.89, 10.22, 10.55, 10.38, 10.41, 10.56, 4.26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"label": "保留旧服务双跑", "cls": "lc-s3", "dash": "2 4", "ys": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 1.94, 3.11, 4.54, 5.58, 6.78, 7.51, 8.57, 9.43, 9.21, 9.18, 8.14, 7.34, 6.11, 4.7, 3.25, 1.65, 0.46, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"label": "降TTL + 旧服务双跑（推荐）", "cls": "lc-s4", "dash": "10 3 2 3", "ys": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12.29, 21.0, 20.99, 21.0, 20.94, 20.89, 14.85, 10.03, 10.89, 10.22, 10.55, 10.38, 10.41, 10.56, 4.26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}]}</script><div class="legend"><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s1" stroke-width="2.6"/></svg><span>骤然切换（基线）</span></span><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s2" stroke-width="2.6" stroke-dasharray="7 4"/></svg><span>提前降低 TTL</span></span><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s3" stroke-width="2.6" stroke-dasharray="2 4"/></svg><span>保留旧服务双跑</span></span><span class="legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" class="lc-path lc-s4" stroke-width="2.6" stroke-dasharray="10 3 2 3"/></svg><span>降TTL + 旧服务双跑（推荐）</span></span></div><figcaption class="sub" style="margin-top:8px">NXDOMAIN/NODATA 否定缓存的存量。常规否定 TTL=120s 时缺口产生的否定条目滞留更久；提前降到 30s 后存量快速回落。</figcaption></figure>
+    <figure class="card chart-card" id="fig-causes"><svg viewBox="0 0 940 380" class="chart-svg" role="img" aria-label="图5 失败请求原因构成（多种子均值）">
+<text x="64" y="22" class="chart-title">图5 失败请求原因构成（多种子均值）</text>
+<line x1="64" y1="316.0" x2="914" y2="316.0" class="grid-line"/>
+<text x="54" y="320.0" text-anchor="end" class="axis-text">0</text>
+<line x1="64" y1="261.6" x2="914" y2="261.6" class="grid-line"/>
+<text x="54" y="265.6" text-anchor="end" class="axis-text">200</text>
+<line x1="64" y1="207.2" x2="914" y2="207.2" class="grid-line"/>
+<text x="54" y="211.2" text-anchor="end" class="axis-text">400</text>
+<line x1="64" y1="152.8" x2="914" y2="152.8" class="grid-line"/>
+<text x="54" y="156.8" text-anchor="end" class="axis-text">600</text>
+<line x1="64" y1="98.4" x2="914" y2="98.4" class="grid-line"/>
+<text x="54" y="102.4" text-anchor="end" class="axis-text">800</text>
+<line x1="64" y1="44.0" x2="914" y2="44.0" class="grid-line"/>
+<text x="54" y="48.0" text-anchor="end" class="axis-text">1000</text>
+<text x="18" y="180.0" text-anchor="middle" class="axis-label" transform="rotate(-90 18 180.0)">失败请求数（均值/种子）</text>
+<rect x="122.2" y="268.7" width="96.0" height="47.3" class="bar-seg cause-neg" data-tip="骤然基线 · 否定缓存未过期: 173.8"><title>骤然基线 · 否定缓存未过期: 173.8</title></rect>
+<rect x="122.2" y="262.8" width="96.0" height="6.0" class="bar-seg cause-nx" data-tip="骤然基线 · 新子区缺内容(NXDOMAIN): 21.9"><title>骤然基线 · 新子区缺内容(NXDOMAIN): 21.9</title></rect>
+<rect x="122.2" y="198.4" width="96.0" height="64.4" class="bar-seg cause-ep" data-tip="骤然基线 · 旧A缓存指向已下线端点: 236.6"><title>骤然基线 · 旧A缓存指向已下线端点: 236.6</title></rect>
+<rect x="122.2" y="129.4" width="96.0" height="69.0" class="bar-seg cause-ns" data-tip="骤然基线 · 旧委派指向已下线NS: 253.7"><title>骤然基线 · 旧委派指向已下线NS: 253.7</title></rect>
+<text x="170.2" y="121.4" text-anchor="middle" class="bar-total">686</text>
+<text x="170.2" y="340" text-anchor="middle" class="axis-text group-label">骤然基线</text>
+<rect x="334.8" y="232.3" width="96.0" height="83.7" class="bar-seg cause-neg" data-tip="提前降TTL · 否定缓存未过期: 307.9"><title>提前降TTL · 否定缓存未过期: 307.9</title></rect>
+<rect x="334.8" y="175.3" width="96.0" height="56.9" class="bar-seg cause-nx" data-tip="提前降TTL · 新子区缺内容(NXDOMAIN): 209.2"><title>提前降TTL · 新子区缺内容(NXDOMAIN): 209.2</title></rect>
+<rect x="334.8" y="170.5" width="96.0" height="4.8" class="bar-seg cause-ep" data-tip="提前降TTL · 旧A缓存指向已下线端点: 17.7"><title>提前降TTL · 旧A缓存指向已下线端点: 17.7</title></rect>
+<text x="382.8" y="162.5" text-anchor="middle" class="bar-total">534.8</text>
+<text x="382.8" y="340" text-anchor="middle" class="axis-text group-label">提前降TTL</text>
+<rect x="547.2" y="263.0" width="96.0" height="53.0" class="bar-seg cause-neg" data-tip="旧服务双跑 · 否定缓存未过期: 194.7"><title>旧服务双跑 · 否定缓存未过期: 194.7</title></rect>
+<rect x="547.2" y="256.4" width="96.0" height="6.7" class="bar-seg cause-nx" data-tip="旧服务双跑 · 新子区缺内容(NXDOMAIN): 24.5"><title>旧服务双跑 · 新子区缺内容(NXDOMAIN): 24.5</title></rect>
+<text x="595.2" y="248.4" text-anchor="middle" class="bar-total">219.2</text>
+<text x="595.2" y="340" text-anchor="middle" class="axis-text group-label">旧服务双跑</text>
+<rect x="759.8" y="232.3" width="96.0" height="83.7" class="bar-seg cause-neg" data-tip="降TTL+双跑 · 否定缓存未过期: 307.9"><title>降TTL+双跑 · 否定缓存未过期: 307.9</title></rect>
+<rect x="759.8" y="175.3" width="96.0" height="56.9" class="bar-seg cause-nx" data-tip="降TTL+双跑 · 新子区缺内容(NXDOMAIN): 209.2"><title>降TTL+双跑 · 新子区缺内容(NXDOMAIN): 209.2</title></rect>
+<text x="807.8" y="167.3" text-anchor="middle" class="bar-total">517.1</text>
+<text x="807.8" y="340" text-anchor="middle" class="axis-text group-label">降TTL+双跑</text>
+</svg><div class="legend"><span class="legend-item"><span class="chip" style="background:var(--c-partial)"></span><span>部分发布端点不可连</span></span><span class="legend-item"><span class="chip" style="background:var(--c-neg)"></span><span>否定缓存未过期</span></span><span class="legend-item"><span class="chip" style="background:var(--c-nx)"></span><span>新子区缺内容(NXDOMAIN)</span></span><span class="legend-item"><span class="chip" style="background:var(--c-ep)"></span><span>旧A缓存指向已下线端点</span></span><span class="legend-item"><span class="chip" style="background:var(--c-ns)"></span><span>旧委派指向已下线NS</span></span></div><figcaption class="sub" style="margin-top:8px">每根柱为一个策略在 16 个种子上的平均失败数，按原因堆叠；柱顶为总失败均值，悬停分段查看具体数值。</figcaption></figure>
+    <figure class="card chart-card" id="fig-conv"><svg viewBox="0 0 940 380" class="chart-svg" role="img" aria-label="图6 收敛与旧节点保留时间（相对 t=720s 切换，均值）">
+<text x="64" y="22" class="chart-title">图6 收敛与旧节点保留时间（相对 t=720s 切换，均值）</text>
+<line x1="64" y1="316.0" x2="914" y2="316.0" class="grid-line"/>
+<text x="54" y="320.0" text-anchor="end" class="axis-text">0</text>
+<line x1="64" y1="261.6" x2="914" y2="261.6" class="grid-line"/>
+<text x="54" y="265.6" text-anchor="end" class="axis-text">200</text>
+<line x1="64" y1="207.2" x2="914" y2="207.2" class="grid-line"/>
+<text x="54" y="211.2" text-anchor="end" class="axis-text">400</text>
+<line x1="64" y1="152.8" x2="914" y2="152.8" class="grid-line"/>
+<text x="54" y="156.8" text-anchor="end" class="axis-text">600</text>
+<line x1="64" y1="98.4" x2="914" y2="98.4" class="grid-line"/>
+<text x="54" y="102.4" text-anchor="end" class="axis-text">800</text>
+<line x1="64" y1="44.0" x2="914" y2="44.0" class="grid-line"/>
+<text x="54" y="48.0" text-anchor="end" class="axis-text">1000</text>
+<text x="18" y="180.0" text-anchor="middle" class="axis-label" transform="rotate(-90 18 180.0)">虚拟秒</text>
+<rect x="105.4" y="162.0" width="41.9" height="154.0" class="bar-seg metric-a" data-tip="骤然基线 · 最后失败−切换: 566.2s"><title>骤然基线 · 最后失败−切换: 566.2s</title></rect>
+<text x="126.3" y="157.0" text-anchor="middle" class="bar-value">566.2</text>
+<rect x="149.3" y="162.0" width="41.9" height="154.0" class="bar-seg metric-b" data-tip="骤然基线 · 新路径收敛−切换: 566.2s"><title>骤然基线 · 新路径收敛−切换: 566.2s</title></rect>
+<text x="170.2" y="157.0" text-anchor="middle" class="bar-value">566.2</text>
+<text x="170.2" y="340" text-anchor="middle" class="axis-text group-label">骤然基线</text>
+<rect x="317.9" y="197.5" width="41.9" height="118.5" class="bar-seg metric-a" data-tip="提前降TTL · 最后失败−切换: 435.6s"><title>提前降TTL · 最后失败−切换: 435.6s</title></rect>
+<text x="338.8" y="192.5" text-anchor="middle" class="bar-value">435.6</text>
+<rect x="361.8" y="197.5" width="41.9" height="118.5" class="bar-seg metric-b" data-tip="提前降TTL · 新路径收敛−切换: 435.6s"><title>提前降TTL · 新路径收敛−切换: 435.6s</title></rect>
+<text x="382.8" y="192.5" text-anchor="middle" class="bar-value">435.6</text>
+<text x="382.8" y="340" text-anchor="middle" class="axis-text group-label">提前降TTL</text>
+<rect x="530.4" y="180.2" width="41.9" height="135.8" class="bar-seg metric-a" data-tip="旧服务双跑 · 最后失败−切换: 499.4s"><title>旧服务双跑 · 最后失败−切换: 499.4s</title></rect>
+<text x="551.3" y="175.2" text-anchor="middle" class="bar-value">499.4</text>
+<rect x="574.3" y="160.6" width="41.9" height="155.4" class="bar-seg metric-b" data-tip="旧服务双跑 · 新路径收敛−切换: 571.2s"><title>旧服务双跑 · 新路径收敛−切换: 571.2s</title></rect>
+<text x="595.2" y="155.6" text-anchor="middle" class="bar-value">571.2</text>
+<rect x="618.2" y="144.6" width="41.9" height="171.4" class="bar-seg metric-c" data-tip="旧服务双跑 · 旧节点保留−切换: 630.3s"><title>旧服务双跑 · 旧节点保留−切换: 630.3s</title></rect>
+<text x="639.2" y="139.6" text-anchor="middle" class="bar-value">630.3</text>
+<text x="595.2" y="340" text-anchor="middle" class="axis-text group-label">旧服务双跑</text>
+<rect x="742.9" y="197.5" width="41.9" height="118.5" class="bar-seg metric-a" data-tip="降TTL+双跑 · 最后失败−切换: 435.6s"><title>降TTL+双跑 · 最后失败−切换: 435.6s</title></rect>
+<text x="763.8" y="192.5" text-anchor="middle" class="bar-value">435.6</text>
+<rect x="786.8" y="197.5" width="41.9" height="118.5" class="bar-seg metric-b" data-tip="降TTL+双跑 · 新路径收敛−切换: 435.6s"><title>降TTL+双跑 · 新路径收敛−切换: 435.6s</title></rect>
+<text x="807.8" y="192.5" text-anchor="middle" class="bar-value">435.6</text>
+<rect x="830.7" y="283.4" width="41.9" height="32.6" class="bar-seg metric-c" data-tip="降TTL+双跑 · 旧节点保留−切换: 120s"><title>降TTL+双跑 · 旧节点保留−切换: 120s</title></rect>
+<text x="851.7" y="278.4" text-anchor="middle" class="bar-value">120</text>
+<text x="807.8" y="340" text-anchor="middle" class="axis-text group-label">降TTL+双跑</text>
+</svg><div class="legend"><span class="legend-item"><span class="chip" style="background:var(--m-a)"></span>最后失败−切换</span><span class="legend-item"><span class="chip" style="background:var(--m-b)"></span>新路径收敛−切换</span><span class="legend-item"><span class="chip" style="background:var(--m-c)"></span>旧节点保留−切换</span></div><figcaption class="sub" style="margin-top:8px">“最后失败”衡量服务恢复；“新路径收敛”衡量全部客户端都经新委派/新端点成功；“旧节点保留”为切换到旧舰队下线的时长（骤然/降TTL-immediate 策略在切换瞬间下线=0）。悬停查看数值。</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>5. 结论</h2>
+    <ul class='findings'><li>在 16 个确定性种子上，基线「骤然切换」平均产生 <b>686</b> 次失败请求，其中旧委派 NS 不可达 254 次、旧端点死链 237 次、否定缓存命中 174 次；发布器推断的安全下线时刻平均为切换后 630s，而基线在切换瞬间（0s）就关闭旧舰队，平均提前 586s，下线后仍有 490 次旧路径失败。</li><li>「提前降 TTL」把 NS/A/否定 TTL 从 600/300/120s 压到 30s 并预留 720s 预热（≥ 旧 NS TTL），失败总数降到 535，最后一次失败距切换 436s（基线 566s），新路径收敛 436s（基线 566s）。但切换即下线仍留下 18 次 低 TTL 残余缓存导致的死链——TTL 降低把风险窗口从数百秒压缩到约 30s，并未把它降为零。</li><li>「保留旧服务双跑」不调 TTL，旧舰队平均多保留 630s（由 TTL 边界 + 120s 静默 + 30s 余量推断），期间平均兜底 495 次本会失败的旧路径请求；失败总数最少（219），且规划下线后旧路径失败为 0。代价是新路径完全收敛要到切换后 571s——常规 600s NS TTL 让部分客户端迟迟不转向新委派。</li><li>组合策略「降 TTL + 双跑」把旧舰队保留时间压缩到平均 120s（双跑 alone 为 630s），新路径收敛 436s，且下线后旧路径失败为 0；它用极短的旧服务停留覆盖了降 TTL 后 30s 残余窗口（对比 ttl_first 的 18 次残余死链，ttl_dual 为 0）。</li><li>一个反直觉但符合机制的发现：TTL 策略下失败请求中 NXDOMAIN/否定缓存占比更高（平均 NXDOMAIN 应答 209 次 vs 双跑 24 次）——短 TTL 让缓存更快转向尚缺内容的新子区，更多查询在缺口期撞上 NXDOMAIN；但低否定 TTL (30s) 使每条否定缓存的寿命显著缩短，最后失败时刻反而更早。因此两类杠杆互补：降 TTL 决定‘转向与排空的速度’，保留旧服务决定‘残余缓存期间是否有人兜底’；而要消除缺口期的 NXDOMAIN，正解是发布器用探测确认新子区全量就绪后再切换委派（本实验把缺内容/部分发布作为固定注入的故障，用以度量两种缓解手段的边界）。</li></ul>
+    <div class="note">工程含义：① TTL 预热必须在变更前至少等待一个旧 TTL 周期，否则降 TTL 不保护已存在的
+    高 TTL 缓存；② 下线旧节点不能只看“委派已切换”，应同时满足委派 TTL 边界、已下发旧 A 记录的
+    TTL 尾部、探测观测到的客户端流量静默三个条件；③ 双跑是缓存残余期最可靠的兜底，但成本是旧舰队
+    按最长 TTL 尾部保留；④ 探测确认新子区全量就绪应先于（或至少作为）委派切换的门禁，否则缺口期
+    的否定缓存会把故障拉长——这正是本实验注入并量化的父区/子区不同步风险。</div>
+  </section>
+
+  <section>
+    <h2>6. 复现方式与产物</h2>
+    <div class="card">
+      <p><code>python3 -m dns_lab run --seeds 16</code>　运行全部对照并生成本报告与 CSV/JSON/轨迹</p>
+      <p><code>python3 -m dns_lab replay --strategy ttl_dual --seed 7</code>　控制台逐步回放单个策略</p>
+      <p><code>python3 -m unittest discover -s tests -v</code>　运行缓存/推断/仿真不变量测试</p>
+      <p class="sub">产物：<code>report.html</code>（本报告）、<code>metrics.csv</code>（种子×策略指标）、
+      <code>tick_series.csv</code>（逐 tick 序列）、<code>summary.json</code>（聚合与配置）、
+      <code>comparison.txt</code>（终端对比表）、<code>trace_&lt;策略&gt;_seed7.txt</code>（完整逐步轨迹）。</p>
+    </div>
+    <div class="table-wrap"><details class="seeds"><summary>展开查看全部 64 个种子×策略的明细</summary><table class="data"><thead><tr><th>seed</th><th>策略</th><th>失败</th><th>ok_new</th><th>ok_old</th><th>末失败−切</th><th>新收敛−切</th><th>下线−切</th><th>推断−切</th><th>预言机−切</th><th>下线后旧败</th></tr></thead><tbody><tr><td>1</td><td>abrupt</td><td>715</td><td>2208</td><td>1237</td><td>570.0</td><td>570.0</td><td>0.0</td><td>630.0</td><td>585.0</td><td>595</td></tr><tr><td>2</td><td>abrupt</td><td>727</td><td>2167</td><td>1245</td><td>575.0</td><td>575.0</td><td>0.0</td><td>630.0</td><td>595.0</td><td>567</td></tr><tr><td>3</td><td>abrupt</td><td>653</td><td>2266</td><td>1234</td><td>590.0</td><td>590.0</td><td>0.0</td><td>630.0</td><td>595.0</td><td>403</td></tr><tr><td>4</td><td>abrupt</td><td>711</td><td>2204</td><td>1235</td><td>580.0</td><td>580.0</td><td>0.0</td><td>630.0</td><td>590.0</td><td>516</td></tr><tr><td>5</td><td>abrupt</td><td>599</td><td>2302</td><td>1241</td><td>550.0</td><td>550.0</td><td>0.0</td><td>630.0</td><td>580.0</td><td>414</td></tr><tr><td>6</td><td>abrupt</td><td>702</td><td>2200</td><td>1235</td><td>585.0</td><td>585.0</td><td>0.0</td><td>630.0</td><td>595.0</td><td>527</td></tr><tr><td>7</td><td>abrupt</td><td>693</td><td>2230</td><td>1239</td><td>565.0</td><td>565.0</td><td>0.0</td><td>630.0</td><td>580.0</td><td>507</td></tr><tr><td>8</td><td>abrupt</td><td>683</td><td>2231</td><td>1252</td><td>520.0</td><td>520.0</td><td>0.0</td><td>630.0</td><td>595.0</td><td>456</td></tr><tr><td>9</td><td>abrupt</td><td>636</td><td>2269</td><td>1227</td><td>585.0</td><td>585.0</td><td>0.0</td><td>630.0</td><td>595.0</td><td>460</td></tr><tr><td>10</td><td>abrupt</td><td>686</td><td>2227</td><td>1241</td><td>550.0</td><td>550.0</td><td>0.0</td><td>630.0</td><td>590.0</td><td>480</td></tr><tr><td>11</td><td>abrupt</td><td>714</td><td>2222</td><td>1238</td><td>570.0</td><td>570.0</td><td>0.0</td><td>630.0</td><td>575.0</td><td>509</td></tr><tr><td>12</td><td>abrupt</td><td>744</td><td>2172</td><td>1221</td><td>575.0</td><td>575.0</td><td>0.0</td><td>630.0</td><td>590.0</td><td>566</td></tr><tr><td>13</td><td>abrupt</td><td>681</td><td>2213</td><td>1242</td><td>570.0</td><td>570.0</td><td>0.0</td><td>630.0</td><td>585.0</td><td>431</td></tr><tr><td>14</td><td>abrupt</td><td>702</td><td>2186</td><td>1237</td><td>560.0</td><td>560.0</td><td>0.0</td><td>630.0</td><td>590.0</td><td>527</td></tr><tr><td>15</td><td>abrupt</td><td>682</td><td>2227</td><td>1245</td><td>565.0</td><td>565.0</td><td>0.0</td><td>630.0</td><td>580.0</td><td>472</td></tr><tr><td>16</td><td>abrupt</td><td>648</td><td>2269</td><td>1231</td><td>550.0</td><td>550.0</td><td>0.0</td><td>630.0</td><td>555.0</td><td>415</td></tr><tr><td>1</td><td>ttl_first</td><td>540</td><td>2383</td><td>1237</td><td>435.0</td><td>435.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>18</td></tr><tr><td>2</td><td>ttl_first</td><td>529</td><td>2365</td><td>1245</td><td>430.0</td><td>430.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>19</td></tr><tr><td>3</td><td>ttl_first</td><td>537</td><td>2382</td><td>1234</td><td>430.0</td><td>430.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>17</td></tr><tr><td>4</td><td>ttl_first</td><td>546</td><td>2369</td><td>1235</td><td>440.0</td><td>440.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>17</td></tr><tr><td>5</td><td>ttl_first</td><td>539</td><td>2362</td><td>1241</td><td>435.0</td><td>435.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>14</td></tr><tr><td>6</td><td>ttl_first</td><td>541</td><td>2361</td><td>1235</td><td>440.0</td><td>440.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>23</td></tr><tr><td>7</td><td>ttl_first</td><td>534</td><td>2389</td><td>1239</td><td>435.0</td><td>435.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>13</td></tr><tr><td>8</td><td>ttl_first</td><td>535</td><td>2379</td><td>1252</td><td>430.0</td><td>430.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>11</td></tr><tr><td>9</td><td>ttl_first</td><td>527</td><td>2378</td><td>1227</td><td>435.0</td><td>435.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>20</td></tr><tr><td>10</td><td>ttl_first</td><td>533</td><td>2380</td><td>1241</td><td>430.0</td><td>430.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>16</td></tr><tr><td>11</td><td>ttl_first</td><td>539</td><td>2397</td><td>1238</td><td>440.0</td><td>440.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>18</td></tr><tr><td>12</td><td>ttl_first</td><td>546</td><td>2370</td><td>1221</td><td>435.0</td><td>435.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>22</td></tr><tr><td>13</td><td>ttl_first</td><td>523</td><td>2371</td><td>1242</td><td>440.0</td><td>440.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>22</td></tr><tr><td>14</td><td>ttl_first</td><td>534</td><td>2354</td><td>1237</td><td>435.0</td><td>435.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>17</td></tr><tr><td>15</td><td>ttl_first</td><td>517</td><td>2392</td><td>1245</td><td>440.0</td><td>440.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>14</td></tr><tr><td>16</td><td>ttl_first</td><td>538</td><td>2379</td><td>1231</td><td>440.0</td><td>440.0</td><td>0.0</td><td>120.0</td><td>25.0</td><td>22</td></tr><tr><td>1</td><td>dual_serve</td><td>147</td><td>2175</td><td>1838</td><td>505.0</td><td>570.0</td><td>630.0</td><td>630.0</td><td>585.0</td><td>0</td></tr><tr><td>2</td><td>dual_serve</td><td>167</td><td>2155</td><td>1817</td><td>515.0</td><td>575.0</td><td>630.0</td><td>630.0</td><td>595.0</td><td>0</td></tr><tr><td>3</td><td>dual_serve</td><td>259</td><td>2253</td><td>1641</td><td>500.0</td><td>590.0</td><td>630.0</td><td>630.0</td><td>600.0</td><td>0</td></tr><tr><td>4</td><td>dual_serve</td><td>214</td><td>2180</td><td>1756</td><td>525.0</td><td>580.0</td><td>630.0</td><td>630.0</td><td>590.0</td><td>0</td></tr><tr><td>5</td><td>dual_serve</td><td>202</td><td>2283</td><td>1657</td><td>515.0</td><td>550.0</td><td>630.0</td><td>630.0</td><td>580.0</td><td>0</td></tr><tr><td>6</td><td>dual_serve</td><td>210</td><td>2158</td><td>1769</td><td>510.0</td><td>595.0</td><td>635.0</td><td>635.0</td><td>605.0</td><td>0</td></tr><tr><td>7</td><td>dual_serve</td><td>222</td><td>2185</td><td>1755</td><td>495.0</td><td>580.0</td><td>630.0</td><td>630.0</td><td>590.0</td><td>0</td></tr><tr><td>8</td><td>dual_serve</td><td>245</td><td>2208</td><td>1713</td><td>475.0</td><td>520.0</td><td>630.0</td><td>630.0</td><td>595.0</td><td>0</td></tr><tr><td>9</td><td>dual_serve</td><td>203</td><td>2239</td><td>1690</td><td>470.0</td><td>585.0</td><td>630.0</td><td>630.0</td><td>595.0</td><td>0</td></tr><tr><td>10</td><td>dual_serve</td><td>250</td><td>2180</td><td>1724</td><td>510.0</td><td>565.0</td><td>630.0</td><td>630.0</td><td>590.0</td><td>0</td></tr><tr><td>11</td><td>dual_serve</td><td>214</td><td>2208</td><td>1752</td><td>520.0</td><td>580.0</td><td>630.0</td><td>630.0</td><td>585.0</td><td>0</td></tr><tr><td>12</td><td>dual_serve</td><td>206</td><td>2138</td><td>1793</td><td>510.0</td><td>575.0</td><td>630.0</td><td>630.0</td><td>590.0</td><td>0</td></tr><tr><td>13</td><td>dual_serve</td><td>259</td><td>2201</td><td>1676</td><td>470.0</td><td>570.0</td><td>630.0</td><td>630.0</td><td>585.0</td><td>0</td></tr><tr><td>14</td><td>dual_serve</td><td>220</td><td>2135</td><td>1770</td><td>510.0</td><td>575.0</td><td>630.0</td><td>630.0</td><td>590.0</td><td>0</td></tr><tr><td>15</td><td>dual_serve</td><td>238</td><td>2197</td><td>1719</td><td>525.0</td><td>580.0</td><td>630.0</td><td>630.0</td><td>585.0</td><td>0</td></tr><tr><td>16</td><td>dual_serve</td><td>251</td><td>2249</td><td>1648</td><td>435.0</td><td>550.0</td><td>630.0</td><td>630.0</td><td>560.0</td><td>0</td></tr><tr><td>1</td><td>ttl_dual</td><td>522</td><td>2383</td><td>1255</td><td>435.0</td><td>435.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>2</td><td>ttl_dual</td><td>510</td><td>2365</td><td>1264</td><td>430.0</td><td>430.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>3</td><td>ttl_dual</td><td>520</td><td>2382</td><td>1251</td><td>430.0</td><td>430.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>4</td><td>ttl_dual</td><td>529</td><td>2369</td><td>1252</td><td>440.0</td><td>440.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>5</td><td>ttl_dual</td><td>525</td><td>2362</td><td>1255</td><td>435.0</td><td>435.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>6</td><td>ttl_dual</td><td>518</td><td>2361</td><td>1258</td><td>440.0</td><td>440.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>7</td><td>ttl_dual</td><td>521</td><td>2389</td><td>1252</td><td>435.0</td><td>435.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>8</td><td>ttl_dual</td><td>524</td><td>2379</td><td>1263</td><td>430.0</td><td>430.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>9</td><td>ttl_dual</td><td>507</td><td>2378</td><td>1247</td><td>435.0</td><td>435.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>10</td><td>ttl_dual</td><td>517</td><td>2380</td><td>1257</td><td>430.0</td><td>430.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>11</td><td>ttl_dual</td><td>521</td><td>2397</td><td>1256</td><td>440.0</td><td>440.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>12</td><td>ttl_dual</td><td>524</td><td>2370</td><td>1243</td><td>435.0</td><td>435.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>13</td><td>ttl_dual</td><td>501</td><td>2371</td><td>1264</td><td>440.0</td><td>440.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>14</td><td>ttl_dual</td><td>517</td><td>2354</td><td>1254</td><td>435.0</td><td>435.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>15</td><td>ttl_dual</td><td>503</td><td>2392</td><td>1259</td><td>440.0</td><td>440.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr><tr><td>16</td><td>ttl_dual</td><td>516</td><td>2379</td><td>1253</td><td>440.0</td><td>440.0</td><td>120.0</td><td>120.0</td><td>25.0</td><td>0</td></tr></tbody></table></details></div>
+  </section>
+
+  <footer>
+    dns_lab · 仅处理 lab.test 自定义测试域的本地解析实验 · 纯 Python 标准库实现 ·
+    虚拟时钟确定性仿真，可重复运行。图表配色遵循数据可视化调色板校验（相邻系列 CVD 通过），
+    并提供图例、线型次级编码、悬停数值与完整数据表。
+  </footer>
+</div>
+<script>
+(function(){
+  function fmt(v){ return (Math.round(v*10)/10).toString(); }
+  // 折线图 hover / crosshair
+  document.querySelectorAll('figure[data-line-figure]').forEach(function(fig){
+    var cfgEl = fig.querySelector('.lc-config');
+    if(!cfgEl) return;
+    var cfg = JSON.parse(cfgEl.textContent);
+    var svg = fig.querySelector('.chart-svg');
+    var hit = svg.querySelector('.lc-hit');
+    var cross = svg.querySelector('.lc-cross');
+    var dotsG = svg.querySelector('.lc-dots');
+    var tip = fig.querySelector('.chart-tip');
+    var NS = 'http://www.w3.org/2000/svg';
+    var dots = cfg.series.map(function(s){
+      var c = document.createElementNS(NS,'circle');
+      c.setAttribute('r',4.5); c.setAttribute('class','lc-dot '+s.cls);
+      c.style.display='none'; dotsG.appendChild(c); return c;
+    });
+    function indexFromEvent(ev){
+      var r = hit.getBoundingClientRect();
+      var x = (ev.clientX - r.left) * (cfg.pw / r.width);
+      var frac = Math.max(0, Math.min(1, x / cfg.pw));
+      return Math.round(frac * (cfg.xs.length - 1));
+    }
+    hit.addEventListener('mousemove', function(ev){
+      var i = indexFromEvent(ev), t = cfg.xs[i];
+      var X = cfg.ml + (t - cfg.x0)/(cfg.x1 - cfg.x0) * cfg.pw;
+      cross.setAttribute('x1', X); cross.setAttribute('x2', X);
+      cross.style.display = '';
+      var html = '<div class="tip-t">虚拟时间 ' + t + 's（' + Math.round(t/60) + ' 分钟）</div>';
+      cfg.series.forEach(function(s, k){
+        var v = s.ys[i];
+        var Y = cfg.mt + cfg.ph - (v / cfg.ymax) * cfg.ph;
+        dots[k].setAttribute('cx', X); dots[k].setAttribute('cy', Y);
+        dots[k].style.display = '';
+        html += '<div class="tip-row"><span class="tip-dot ' + s.cls + '"></span>' +
+                s.label + '：<b>' + fmt(v) + '</b></div>';
+      });
+      tip.innerHTML = html; tip.hidden = false;
+      var fr = fig.getBoundingClientRect();
+      var tx = ev.clientX - fr.left + 14, ty = ev.clientY - fr.top + 14;
+      if (tx + 230 > fr.width) tx = ev.clientX - fr.left - 220;
+      if (ty + 120 > fr.height) ty = ev.clientY - fr.top - 110;
+      tip.style.left = tx + 'px'; tip.style.top = ty + 'px';
+    });
+    hit.addEventListener('mouseleave', function(){
+      cross.style.display = 'none';
+      dots.forEach(function(d){ d.style.display='none'; });
+      tip.hidden = true;
+    });
+  });
+  // 柱状图全局 tooltip
+  var gtip = document.getElementById('global-tip');
+  document.addEventListener('mouseover', function(e){
+    var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if(el){ gtip.textContent = el.getAttribute('data-tip'); gtip.hidden = false; }
+  });
+  document.addEventListener('mousemove', function(e){
+    if(!gtip.hidden){ gtip.style.left = (e.clientX + 14) + 'px';
+                     gtip.style.top = (e.clientY + 14) + 'px'; }
+  });
+  document.addEventListener('mouseout', function(e){
+    if(e.target.closest && e.target.closest('[data-tip]')) gtip.hidden = true;
+  });
+  // 主题切换
+  var btn = document.getElementById('theme-toggle');
+  function effectiveDark(){
+    var cur = document.documentElement.getAttribute('data-theme');
+    return cur ? cur === 'dark'
+               : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  if(btn){
+    var root = document.documentElement;
+    btn.textContent = effectiveDark() ? '切换浅色' : '切换深色';
+    btn.addEventListener('click', function(){
+      var dark = effectiveDark();
+      root.setAttribute('data-theme', dark ? 'light' : 'dark');
+      btn.textContent = dark ? '切换深色' : '切换浅色';
+    });
+  }
+})();
+</script>
+</body>
+</html>

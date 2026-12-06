@@ -1,0 +1,1209 @@
+==============================================================================
+DNS 迁移本地解析实验 · 虚拟时间逐步轨迹
+策略: abrupt（骤然切换（基线））  seed=7
+配置: 步长 5s / 总时长 2400s / 客户端 24 / 切换时刻 720s / 发布阶段 900,1140,1320s
+==============================================================================
+
+[1] 关键事件时间线（探测轮次用 --probes 查看）
+  t=  720s (12:00) [委派切换] 父区 test 更换 lab.test 委派：ns-old-a.lab.test, ns-old-b.lab.test → ns-new-a.lab.test, ns-new-b.lab.test（委派 TTL=600s）
+  t=  720s (12:00) [下线] 策略 abrupt：切换同时立即下线旧舰队
+  t=  900s (15:00) [发布] 部分发布①：仅 ns-new-a.lab.test 载入 www RRset 且只含端点 10.77.1.101（P1 可连）；ns-new-b.lab.test 仍无 www → NXDOMAIN
+  t= 1140s (19:00) [发布] 部分发布②：两台新 NS 均发布 [P1,P2]（10.77.1.101,10.77.1.102）；P3 未发布
+  t= 1320s (22:00) [发布] 全量发布：两台新 NS 完整 RRset [P1,P2,P3]，全部新端点健康
+
+[2] 逐 tick 步进快照（每 5 虚拟秒）
+  t=    0s (00:00) tick req= 1 ok_new= 0 ok_old= 1 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=    5s (00:05) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   10s (00:10) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   15s (00:15) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   20s (00:20) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   25s (00:25) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   30s (00:30) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   35s (00:35) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   40s (00:40) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   45s (00:45) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   50s (00:50) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   55s (00:55) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   60s (01:00) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   65s (01:05) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   70s (01:10) tick req=14 ok_new= 0 ok_old=14 fail= 0 neg缓存= 0 旧NS查询= 2 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   75s (01:15) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   80s (01:20) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   85s (01:25) tick req=14 ok_new= 0 ok_old=14 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   90s (01:30) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=   95s (01:35) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  100s (01:40) tick req=16 ok_new= 0 ok_old=16 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  105s (01:45) tick req= 2 ok_new= 0 ok_old= 2 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  110s (01:50) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  115s (01:55) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  120s (02:00) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  125s (02:05) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  130s (02:10) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  135s (02:15) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  140s (02:20) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 2 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  145s (02:25) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  150s (02:30) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  155s (02:35) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  160s (02:40) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  165s (02:45) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  170s (02:50) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  175s (02:55) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  180s (03:00) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  185s (03:05) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  190s (03:10) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  195s (03:15) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  200s (03:20) tick req=12 ok_new= 0 ok_old=12 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  205s (03:25) tick req= 3 ok_new= 0 ok_old= 3 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  210s (03:30) tick req=13 ok_new= 0 ok_old=13 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  215s (03:35) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  220s (03:40) tick req= 5 ok_new= 0 ok_old= 5 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  225s (03:45) tick req=12 ok_new= 0 ok_old=12 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  230s (03:50) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  235s (03:55) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  240s (04:00) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  245s (04:05) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  250s (04:10) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  255s (04:15) tick req=13 ok_new= 0 ok_old=13 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  260s (04:20) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  265s (04:25) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  270s (04:30) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  275s (04:35) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  280s (04:40) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 2 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  285s (04:45) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  290s (04:50) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  295s (04:55) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  300s (05:00) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  305s (05:05) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  310s (05:10) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  315s (05:15) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  320s (05:20) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  325s (05:25) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  330s (05:30) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  335s (05:35) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  340s (05:40) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  345s (05:45) tick req= 5 ok_new= 0 ok_old= 5 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  350s (05:50) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  355s (05:55) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  360s (06:00) tick req= 4 ok_new= 0 ok_old= 4 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  365s (06:05) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 2 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  370s (06:10) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 2 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  375s (06:15) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  380s (06:20) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  385s (06:25) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  390s (06:30) tick req= 4 ok_new= 0 ok_old= 4 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  395s (06:35) tick req=12 ok_new= 0 ok_old=12 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  400s (06:40) tick req= 5 ok_new= 0 ok_old= 5 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  405s (06:45) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  410s (06:50) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  415s (06:55) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  420s (07:00) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  425s (07:05) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 2 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  430s (07:10) tick req= 5 ok_new= 0 ok_old= 5 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  435s (07:15) tick req=12 ok_new= 0 ok_old=12 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  440s (07:20) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  445s (07:25) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  450s (07:30) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  455s (07:35) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 2 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  460s (07:40) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  465s (07:45) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  470s (07:50) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  475s (07:55) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  480s (08:00) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  485s (08:05) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  490s (08:10) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  495s (08:15) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  500s (08:20) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  505s (08:25) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  510s (08:30) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  515s (08:35) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  520s (08:40) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  525s (08:45) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  530s (08:50) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  535s (08:55) tick req= 4 ok_new= 0 ok_old= 4 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  540s (09:00) tick req=13 ok_new= 0 ok_old=13 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  545s (09:05) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  550s (09:10) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  555s (09:15) tick req=13 ok_new= 0 ok_old=13 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  560s (09:20) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  565s (09:25) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  570s (09:30) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  575s (09:35) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  580s (09:40) tick req=13 ok_new= 0 ok_old=13 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  585s (09:45) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  590s (09:50) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  595s (09:55) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  600s (10:00) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  605s (10:05) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  610s (10:10) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  615s (10:15) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  620s (10:20) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  625s (10:25) tick req=14 ok_new= 0 ok_old=14 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  630s (10:30) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  635s (10:35) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  640s (10:40) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  645s (10:45) tick req= 8 ok_new= 0 ok_old= 8 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  650s (10:50) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  655s (10:55) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  660s (11:00) tick req= 6 ok_new= 0 ok_old= 6 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  665s (11:05) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 2 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  670s (11:10) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  675s (11:15) tick req= 7 ok_new= 0 ok_old= 7 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  680s (11:20) tick req=13 ok_new= 0 ok_old=13 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  685s (11:25) tick req= 4 ok_new= 0 ok_old= 4 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  690s (11:30) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  695s (11:35) tick req=10 ok_new= 0 ok_old=10 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  700s (11:40) tick req= 5 ok_new= 0 ok_old= 5 fail= 0 neg缓存= 0 旧NS查询= 1 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  705s (11:45) tick req=11 ok_new= 0 ok_old=11 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  710s (11:50) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  715s (11:55) tick req= 9 ok_new= 0 ok_old= 9 fail= 0 neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=旧 旧舰队=在服
+  t=  720s (12:00) tick req= 9 ok_new= 0 ok_old= 0 fail= 9 [旧端点死=9] neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线 >>>下线动作
+  t=  725s (12:05) tick req=10 ok_new= 0 ok_old= 0 fail=10 [旧端点死=10] neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  730s (12:10) tick req= 7 ok_new= 0 ok_old= 0 fail= 7 [旧NS死=2,旧端点死=5] neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  735s (12:15) tick req= 8 ok_new= 0 ok_old= 0 fail= 8 [旧端点死=8] neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  740s (12:20) tick req= 8 ok_new= 0 ok_old= 0 fail= 8 [旧NS死=1,旧端点死=7] neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  745s (12:25) tick req=10 ok_new= 0 ok_old= 0 fail=10 [旧端点死=10] neg缓存= 0 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  750s (12:30) tick req= 6 ok_new= 0 ok_old= 0 fail= 6 [旧NS死=2,旧端点死=3,NXDOMAIN=1] neg缓存= 1 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  755s (12:35) tick req=11 ok_new= 0 ok_old= 0 fail=11 [旧NS死=1,旧端点死=9,NXDOMAIN=1] neg缓存= 2 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  760s (12:40) tick req= 7 ok_new= 0 ok_old= 0 fail= 7 [旧端点死=6,NXDOMAIN=1] neg缓存= 3 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  765s (12:45) tick req= 4 ok_new= 0 ok_old= 0 fail= 4 [旧NS死=2,旧端点死=2] neg缓存= 3 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  770s (12:50) tick req=11 ok_new= 0 ok_old= 0 fail=11 [旧NS死=3,旧端点死=6,否定命中=2] neg缓存= 3 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  775s (12:55) tick req= 9 ok_new= 0 ok_old= 0 fail= 9 [旧端点死=8,否定命中=1] neg缓存= 3 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  780s (13:00) tick req= 5 ok_new= 0 ok_old= 0 fail= 5 [旧NS死=3,旧端点死=1,否定命中=1] neg缓存= 3 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  785s (13:05) tick req=12 ok_new= 0 ok_old= 0 fail=12 [旧NS死=4,旧端点死=8] neg缓存= 3 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  790s (13:10) tick req= 7 ok_new= 0 ok_old= 0 fail= 7 [旧NS死=1,旧端点死=4,否定命中=2] neg缓存= 3 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  795s (13:15) tick req= 4 ok_new= 0 ok_old= 0 fail= 4 [旧NS死=1,旧端点死=2,否定命中=1] neg缓存= 3 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  800s (13:20) tick req=14 ok_new= 0 ok_old= 0 fail=14 [旧NS死=5,旧端点死=7,否定命中=2] neg缓存= 3 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  805s (13:25) tick req= 8 ok_new= 0 ok_old= 0 fail= 8 [旧NS死=3,旧端点死=4,NXDOMAIN=1] neg缓存= 4 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  810s (13:30) tick req= 8 ok_new= 0 ok_old= 0 fail= 8 [旧NS死=2,旧端点死=4,否定命中=2] neg缓存= 4 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  815s (13:35) tick req= 6 ok_new= 0 ok_old= 0 fail= 6 [旧NS死=3,旧端点死=2,否定命中=1] neg缓存= 4 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  820s (13:40) tick req=14 ok_new= 0 ok_old= 0 fail=14 [旧NS死=3,旧端点死=8,NXDOMAIN=1,否定命中=2] neg缓存= 5 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  825s (13:45) tick req= 5 ok_new= 0 ok_old= 0 fail= 5 [旧NS死=4,旧端点死=1] neg缓存= 5 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  830s (13:50) tick req= 6 ok_new= 0 ok_old= 0 fail= 6 [旧NS死=1,旧端点死=3,否定命中=2] neg缓存= 5 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  835s (13:55) tick req=11 ok_new= 0 ok_old= 0 fail=11 [旧NS死=4,旧端点死=5,否定命中=2] neg缓存= 5 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  840s (14:00) tick req= 8 ok_new= 0 ok_old= 0 fail= 8 [旧NS死=2,旧端点死=4,否定命中=2] neg缓存= 5 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  845s (14:05) tick req= 6 ok_new= 0 ok_old= 0 fail= 6 [旧NS死=2,旧端点死=3,否定命中=1] neg缓存= 5 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  850s (14:10) tick req=11 ok_new= 0 ok_old= 0 fail=11 [旧NS死=4,旧端点死=5,否定命中=2] neg缓存= 5 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  855s (14:15) tick req= 8 ok_new= 0 ok_old= 0 fail= 8 [旧NS死=2,旧端点死=3,否定命中=3] neg缓存= 5 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  860s (14:20) tick req= 6 ok_new= 0 ok_old= 0 fail= 6 [旧NS死=2,旧端点死=4] neg缓存= 5 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  865s (14:25) tick req=11 ok_new= 0 ok_old= 0 fail=11 [旧NS死=4,旧端点死=4,否定命中=3] neg缓存= 5 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  870s (14:30) tick req= 6 ok_new= 0 ok_old= 0 fail= 6 [旧NS死=2,旧端点死=2,否定命中=2] neg缓存= 4 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  875s (14:35) tick req=12 ok_new= 0 ok_old= 0 fail=12 [旧NS死=4,旧端点死=5,NXDOMAIN=3] neg缓存= 6 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  880s (14:40) tick req= 9 ok_new= 0 ok_old= 0 fail= 9 [旧NS死=3,旧端点死=5,否定命中=1] neg缓存= 5 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  885s (14:45) tick req= 6 ok_new= 0 ok_old= 0 fail= 6 [旧NS死=1,旧端点死=1,NXDOMAIN=2,否定命中=2] neg缓存= 7 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  890s (14:50) tick req=13 ok_new= 0 ok_old= 0 fail=13 [旧NS死=5,旧端点死=6,否定命中=2] neg缓存= 7 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  895s (14:55) tick req= 9 ok_new= 0 ok_old= 0 fail= 9 [旧NS死=4,旧端点死=2,否定命中=3] neg缓存= 7 旧NS查询= 0 子区=缺内容 父委派=新 旧舰队=已下线
+  t=  900s (15:00) tick req= 3 ok_new= 0 ok_old= 0 fail= 3 [旧NS死=1,否定命中=2] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  905s (15:05) tick req=14 ok_new= 0 ok_old= 0 fail=14 [旧NS死=5,旧端点死=5,否定命中=4] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  910s (15:10) tick req= 6 ok_new= 0 ok_old= 0 fail= 6 [旧NS死=3,旧端点死=2,否定命中=1] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  915s (15:15) tick req=10 ok_new= 0 ok_old= 0 fail=10 [旧NS死=3,旧端点死=3,否定命中=4] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  920s (15:20) tick req=10 ok_new= 0 ok_old= 0 fail=10 [旧NS死=5,旧端点死=3,否定命中=2] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  925s (15:25) tick req= 5 ok_new= 0 ok_old= 0 fail= 5 [旧NS死=4,否定命中=1] neg缓存= 6 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  930s (15:30) tick req=11 ok_new= 0 ok_old= 0 fail=11 [旧NS死=3,旧端点死=3,NXDOMAIN=1,否定命中=4] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  935s (15:35) tick req= 7 ok_new= 0 ok_old= 0 fail= 7 [旧NS死=3,旧端点死=3,否定命中=1] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  940s (15:40) tick req= 9 ok_new= 0 ok_old= 0 fail= 9 [旧NS死=6,NXDOMAIN=1,否定命中=2] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  945s (15:45) tick req= 9 ok_new= 0 ok_old= 0 fail= 9 [旧NS死=2,旧端点死=3,否定命中=4] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  950s (15:50) tick req= 7 ok_new= 0 ok_old= 0 fail= 7 [旧NS死=4,旧端点死=3] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  955s (15:55) tick req=10 ok_new= 0 ok_old= 0 fail=10 [旧NS死=5,旧端点死=2,否定命中=3] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  960s (16:00) tick req= 8 ok_new= 0 ok_old= 0 fail= 8 [旧NS死=3,旧端点死=2,否定命中=3] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  965s (16:05) tick req= 6 ok_new= 0 ok_old= 0 fail= 6 [旧NS死=4,旧端点死=1,否定命中=1] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  970s (16:10) tick req=12 ok_new= 0 ok_old= 0 fail=12 [旧NS死=6,旧端点死=1,NXDOMAIN=2,否定命中=3] neg缓存= 9 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  975s (16:15) tick req= 6 ok_new= 0 ok_old= 0 fail= 6 [旧NS死=3,否定命中=3] neg缓存= 9 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  980s (16:20) tick req= 9 ok_new= 0 ok_old= 0 fail= 9 [旧NS死=4,旧端点死=2,NXDOMAIN=1,否定命中=2] neg缓存=10 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  985s (16:25) tick req=10 ok_new= 0 ok_old= 0 fail=10 [旧NS死=7,否定命中=3] neg缓存=10 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  990s (16:30) tick req= 6 ok_new= 0 ok_old= 0 fail= 6 [旧NS死=2,否定命中=4] neg缓存=10 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t=  995s (16:35) tick req=10 ok_new= 1 ok_old= 0 fail= 9 [旧NS死=5,旧端点死=1,NXDOMAIN=1,否定命中=2] neg缓存= 8 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1000s (16:40) tick req= 7 ok_new= 1 ok_old= 0 fail= 6 [旧NS死=4,否定命中=2] neg缓存= 8 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1005s (16:45) tick req=11 ok_new= 1 ok_old= 0 fail=10 [旧NS死=6,NXDOMAIN=1,否定命中=3] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1010s (16:50) tick req=12 ok_new= 1 ok_old= 0 fail=11 [旧NS死=8,否定命中=3] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1015s (16:55) tick req= 6 ok_new= 2 ok_old= 0 fail= 4 [旧NS死=2,否定命中=2] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1020s (17:00) tick req= 8 ok_new= 0 ok_old= 0 fail= 8 [旧NS死=6,否定命中=2] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1025s (17:05) tick req=10 ok_new= 2 ok_old= 0 fail= 8 [旧NS死=4,NXDOMAIN=1,否定命中=3] neg缓存= 8 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1030s (17:10) tick req=10 ok_new= 2 ok_old= 0 fail= 8 [旧NS死=5,否定命中=3] neg缓存= 8 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1035s (17:15) tick req= 7 ok_new= 1 ok_old= 0 fail= 6 [旧NS死=3,否定命中=3] neg缓存= 8 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1040s (17:20) tick req=10 ok_new= 3 ok_old= 0 fail= 7 [旧NS死=4,否定命中=3] neg缓存= 8 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1045s (17:25) tick req= 9 ok_new= 2 ok_old= 0 fail= 7 [旧NS死=5,否定命中=2] neg缓存= 8 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1050s (17:30) tick req= 6 ok_new= 1 ok_old= 0 fail= 5 [旧NS死=2,否定命中=3] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1055s (17:35) tick req=14 ok_new= 4 ok_old= 0 fail=10 [旧NS死=6,否定命中=4] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1060s (17:40) tick req= 4 ok_new= 1 ok_old= 0 fail= 3 [旧NS死=1,NXDOMAIN=1,否定命中=1] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1065s (17:45) tick req= 9 ok_new= 3 ok_old= 0 fail= 6 [旧NS死=3,NXDOMAIN=1,否定命中=2] neg缓存= 8 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1070s (17:50) tick req=12 ok_new= 4 ok_old= 0 fail= 8 [旧NS死=3,NXDOMAIN=1,否定命中=4] neg缓存= 9 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1075s (17:55) tick req= 4 ok_new= 2 ok_old= 0 fail= 2 [旧NS死=2] neg缓存= 9 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1080s (18:00) tick req=10 ok_new= 2 ok_old= 0 fail= 8 [旧NS死=4,否定命中=4] neg缓存= 9 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1085s (18:05) tick req=11 ok_new= 6 ok_old= 0 fail= 5 [旧NS死=1,否定命中=4] neg缓存= 9 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1090s (18:10) tick req= 7 ok_new= 1 ok_old= 0 fail= 6 [旧NS死=4,否定命中=2] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1095s (18:15) tick req= 7 ok_new= 2 ok_old= 0 fail= 5 [旧NS死=1,否定命中=4] neg缓存= 7 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1100s (18:20) tick req= 9 ok_new= 7 ok_old= 0 fail= 2 [旧NS死=2] neg缓存= 6 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1105s (18:25) tick req=11 ok_new= 4 ok_old= 0 fail= 7 [旧NS死=4,否定命中=3] neg缓存= 6 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1110s (18:30) tick req= 6 ok_new= 3 ok_old= 0 fail= 3 [旧NS死=1,否定命中=2] neg缓存= 6 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1115s (18:35) tick req=11 ok_new= 7 ok_old= 0 fail= 4 [旧NS死=3,否定命中=1] neg缓存= 5 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1120s (18:40) tick req= 7 ok_new= 2 ok_old= 0 fail= 5 [旧NS死=2,否定命中=3] neg缓存= 5 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1125s (18:45) tick req= 7 ok_new= 5 ok_old= 0 fail= 2 [旧NS死=2] neg缓存= 4 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1130s (18:50) tick req=11 ok_new= 6 ok_old= 0 fail= 5 [旧NS死=2,否定命中=3] neg缓存= 4 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1135s (18:55) tick req= 8 ok_new= 4 ok_old= 0 fail= 4 [旧NS死=3,否定命中=1] neg缓存= 4 旧NS查询= 0 子区=部分发布① 父委派=新 旧舰队=已下线
+  t= 1140s (19:00) tick req= 7 ok_new= 6 ok_old= 0 fail= 1 [旧NS死=1] neg缓存= 4 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1145s (19:05) tick req=11 ok_new= 6 ok_old= 0 fail= 5 [旧NS死=2,否定命中=3] neg缓存= 3 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1150s (19:10) tick req= 9 ok_new= 5 ok_old= 0 fail= 4 [旧NS死=4] neg缓存= 3 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1155s (19:15) tick req= 6 ok_new= 4 ok_old= 0 fail= 2 [旧NS死=1,否定命中=1] neg缓存= 3 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1160s (19:20) tick req= 8 ok_new= 7 ok_old= 0 fail= 1 [旧NS死=1] neg缓存= 3 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1165s (19:25) tick req= 9 ok_new= 4 ok_old= 0 fail= 5 [旧NS死=3,否定命中=2] neg缓存= 3 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1170s (19:30) tick req=10 ok_new= 6 ok_old= 0 fail= 4 [旧NS死=3,否定命中=1] neg缓存= 3 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1175s (19:35) tick req= 6 ok_new= 4 ok_old= 0 fail= 2 [旧NS死=1,否定命中=1] neg缓存= 3 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1180s (19:40) tick req=15 ok_new=10 ok_old= 0 fail= 5 [旧NS死=3,否定命中=2] neg缓存= 2 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1185s (19:45) tick req= 7 ok_new= 5 ok_old= 0 fail= 2 [旧NS死=2] neg缓存= 1 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1190s (19:50) tick req= 4 ok_new= 3 ok_old= 0 fail= 1 [旧NS死=1] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1195s (19:55) tick req=15 ok_new=12 ok_old= 0 fail= 3 [旧NS死=3] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1200s (20:00) tick req= 5 ok_new= 3 ok_old= 0 fail= 2 [旧NS死=2] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1205s (20:05) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1210s (20:10) tick req=10 ok_new= 6 ok_old= 0 fail= 4 [旧NS死=4] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1215s (20:15) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1220s (20:20) tick req= 8 ok_new= 7 ok_old= 0 fail= 1 [旧NS死=1] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1225s (20:25) tick req= 8 ok_new= 7 ok_old= 0 fail= 1 [旧NS死=1] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1230s (20:30) tick req= 8 ok_new= 7 ok_old= 0 fail= 1 [旧NS死=1] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1235s (20:35) tick req= 9 ok_new= 7 ok_old= 0 fail= 2 [旧NS死=2] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1240s (20:40) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1245s (20:45) tick req= 8 ok_new= 5 ok_old= 0 fail= 3 [旧NS死=3] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1250s (20:50) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1255s (20:55) tick req=10 ok_new= 8 ok_old= 0 fail= 2 [旧NS死=2] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1260s (21:00) tick req= 7 ok_new= 6 ok_old= 0 fail= 1 [旧NS死=1] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1265s (21:05) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1270s (21:10) tick req= 6 ok_new= 5 ok_old= 0 fail= 1 [旧NS死=1] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1275s (21:15) tick req= 8 ok_new= 7 ok_old= 0 fail= 1 [旧NS死=1] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1280s (21:20) tick req=10 ok_new= 9 ok_old= 0 fail= 1 [旧NS死=1] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1285s (21:25) tick req= 9 ok_new= 8 ok_old= 0 fail= 1 [旧NS死=1] neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1290s (21:30) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1295s (21:35) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1300s (21:40) tick req=14 ok_new=14 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1305s (21:45) tick req= 3 ok_new= 3 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1310s (21:50) tick req=13 ok_new=13 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1315s (21:55) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=部分发布② 父委派=新 旧舰队=已下线
+  t= 1320s (22:00) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线
+  t= 1325s (22:05) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线
+  t= 1330s (22:10) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线
+  t= 1335s (22:15) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线
+  t= 1340s (22:20) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线
+  t= 1345s (22:25) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线
+  t= 1350s (22:30) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1355s (22:35) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1360s (22:40) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1365s (22:45) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1370s (22:50) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1375s (22:55) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1380s (23:00) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1385s (23:05) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1390s (23:10) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1395s (23:15) tick req= 5 ok_new= 5 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1400s (23:20) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1405s (23:25) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1410s (23:30) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1415s (23:35) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1420s (23:40) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1425s (23:45) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1430s (23:50) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1435s (23:55) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1440s (24:00) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1445s (24:05) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1450s (24:10) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1455s (24:15) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1460s (24:20) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1465s (24:25) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1470s (24:30) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1475s (24:35) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1480s (24:40) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1485s (24:45) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1490s (24:50) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1495s (24:55) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1500s (25:00) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1505s (25:05) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1510s (25:10) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1515s (25:15) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1520s (25:20) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1525s (25:25) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1530s (25:30) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1535s (25:35) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1540s (25:40) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1545s (25:45) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1550s (25:50) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1555s (25:55) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1560s (26:00) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1565s (26:05) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1570s (26:10) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1575s (26:15) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1580s (26:20) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1585s (26:25) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1590s (26:30) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1595s (26:35) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1600s (26:40) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1605s (26:45) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1610s (26:50) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1615s (26:55) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1620s (27:00) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1625s (27:05) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1630s (27:10) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1635s (27:15) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1640s (27:20) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1645s (27:25) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1650s (27:30) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1655s (27:35) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1660s (27:40) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1665s (27:45) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1670s (27:50) tick req=13 ok_new=13 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1675s (27:55) tick req= 4 ok_new= 4 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1680s (28:00) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1685s (28:05) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1690s (28:10) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1695s (28:15) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1700s (28:20) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1705s (28:25) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1710s (28:30) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1715s (28:35) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1720s (28:40) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1725s (28:45) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1730s (28:50) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1735s (28:55) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1740s (29:00) tick req= 4 ok_new= 4 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1745s (29:05) tick req=13 ok_new=13 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1750s (29:10) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1755s (29:15) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1760s (29:20) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1765s (29:25) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1770s (29:30) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1775s (29:35) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1780s (29:40) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1785s (29:45) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1790s (29:50) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1795s (29:55) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1800s (30:00) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1805s (30:05) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1810s (30:10) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1815s (30:15) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1820s (30:20) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1825s (30:25) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1830s (30:30) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1835s (30:35) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1840s (30:40) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1845s (30:45) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1850s (30:50) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1855s (30:55) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1860s (31:00) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1865s (31:05) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1870s (31:10) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1875s (31:15) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1880s (31:20) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1885s (31:25) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1890s (31:30) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1895s (31:35) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1900s (31:40) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1905s (31:45) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1910s (31:50) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1915s (31:55) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1920s (32:00) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1925s (32:05) tick req=14 ok_new=14 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1930s (32:10) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1935s (32:15) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1940s (32:20) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1945s (32:25) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1950s (32:30) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1955s (32:35) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1960s (32:40) tick req=13 ok_new=13 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1965s (32:45) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1970s (32:50) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1975s (32:55) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1980s (33:00) tick req= 5 ok_new= 5 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1985s (33:05) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1990s (33:10) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 1995s (33:15) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2000s (33:20) tick req= 4 ok_new= 4 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2005s (33:25) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2010s (33:30) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2015s (33:35) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2020s (33:40) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2025s (33:45) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2030s (33:50) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2035s (33:55) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2040s (34:00) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2045s (34:05) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2050s (34:10) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2055s (34:15) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2060s (34:20) tick req= 4 ok_new= 4 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2065s (34:25) tick req=15 ok_new=15 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2070s (34:30) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2075s (34:35) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2080s (34:40) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2085s (34:45) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2090s (34:50) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2095s (34:55) tick req=14 ok_new=14 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2100s (35:00) tick req= 5 ok_new= 5 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2105s (35:05) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2110s (35:10) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2115s (35:15) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2120s (35:20) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2125s (35:25) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2130s (35:30) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2135s (35:35) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2140s (35:40) tick req=13 ok_new=13 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2145s (35:45) tick req= 5 ok_new= 5 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2150s (35:50) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2155s (35:55) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2160s (36:00) tick req= 5 ok_new= 5 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2165s (36:05) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2170s (36:10) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2175s (36:15) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2180s (36:20) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2185s (36:25) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2190s (36:30) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2195s (36:35) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2200s (36:40) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2205s (36:45) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2210s (36:50) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2215s (36:55) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2220s (37:00) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2225s (37:05) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2230s (37:10) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2235s (37:15) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2240s (37:20) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2245s (37:25) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2250s (37:30) tick req=14 ok_new=14 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2255s (37:35) tick req= 3 ok_new= 3 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2260s (37:40) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2265s (37:45) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2270s (37:50) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2275s (37:55) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2280s (38:00) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2285s (38:05) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2290s (38:10) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2295s (38:15) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2300s (38:20) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2305s (38:25) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2310s (38:30) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2315s (38:35) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2320s (38:40) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2325s (38:45) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2330s (38:50) tick req= 6 ok_new= 6 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2335s (38:55) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2340s (39:00) tick req=12 ok_new=12 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2345s (39:05) tick req= 4 ok_new= 4 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2350s (39:10) tick req=13 ok_new=13 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2355s (39:15) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2360s (39:20) tick req= 4 ok_new= 4 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2365s (39:25) tick req=13 ok_new=13 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2370s (39:30) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2375s (39:35) tick req= 8 ok_new= 8 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2380s (39:40) tick req=11 ok_new=11 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2385s (39:45) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2390s (39:50) tick req=10 ok_new=10 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2395s (39:55) tick req= 7 ok_new= 7 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+  t= 2400s (40:00) tick req= 9 ok_new= 9 ok_old= 0 fail= 0 neg缓存= 0 旧NS查询= 0 子区=全量 父委派=新 旧舰队=已下线 规划器=可下线
+
+[3] 失败请求明细（共 693 条）
+  t=  720s (12:00) 客户端#00 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  720s (12:00) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  720s (12:00) 客户端#11 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  720s (12:00) 客户端#14 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  720s (12:00) 客户端#17 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  720s (12:00) 客户端#18 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  720s (12:00) 客户端#20 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  720s (12:00) 客户端#21 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  720s (12:00) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  725s (12:05) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  725s (12:05) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  725s (12:05) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  725s (12:05) 客户端#09 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  725s (12:05) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  725s (12:05) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  725s (12:05) 客户端#15 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  725s (12:05) 客户端#16 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  725s (12:05) 客户端#19 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  725s (12:05) 客户端#23 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  730s (12:10) 客户端#01 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  730s (12:10) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  730s (12:10) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  730s (12:10) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  730s (12:10) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  730s (12:10) 客户端#14 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  730s (12:10) 客户端#18 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  735s (12:15) 客户端#00 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  735s (12:15) 客户端#05 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  735s (12:15) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  735s (12:15) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  735s (12:15) 客户端#17 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  735s (12:15) 客户端#20 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  735s (12:15) 客户端#21 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  735s (12:15) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  740s (12:20) 客户端#01 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  740s (12:20) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  740s (12:20) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  740s (12:20) 客户端#11 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  740s (12:20) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  740s (12:20) 客户端#16 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  740s (12:20) 客户端#19 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  740s (12:20) 客户端#23 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  745s (12:25) 客户端#05 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  745s (12:25) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  745s (12:25) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  745s (12:25) 客户端#09 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  745s (12:25) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  745s (12:25) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  745s (12:25) 客户端#14 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  745s (12:25) 客户端#18 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  745s (12:25) 客户端#20 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  745s (12:25) 客户端#21 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  750s (12:30) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  750s (12:30) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  750s (12:30) 客户端#11 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  750s (12:30) 客户端#16 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  750s (12:30) 客户端#17 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-a
+  t=  750s (12:30) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  755s (12:35) 客户端#00 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  755s (12:35) 客户端#01 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  755s (12:35) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  755s (12:35) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  755s (12:35) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  755s (12:35) 客户端#09 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  755s (12:35) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  755s (12:35) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  755s (12:35) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  755s (12:35) 客户端#21 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  755s (12:35) 客户端#23 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-a
+  t=  760s (12:40) 客户端#05 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  760s (12:40) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  760s (12:40) 客户端#14 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  760s (12:40) 客户端#18 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-a
+  t=  760s (12:40) 客户端#19 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  760s (12:40) 客户端#20 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  760s (12:40) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  765s (12:45) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  765s (12:45) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  765s (12:45) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  765s (12:45) 客户端#16 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  770s (12:50) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  770s (12:50) 客户端#01 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  770s (12:50) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  770s (12:50) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  770s (12:50) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  770s (12:50) 客户端#09 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  770s (12:50) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  770s (12:50) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  770s (12:50) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  770s (12:50) 客户端#21 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  770s (12:50) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  775s (12:55) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  775s (12:55) 客户端#05 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  775s (12:55) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  775s (12:55) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  775s (12:55) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  775s (12:55) 客户端#14 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  775s (12:55) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  775s (12:55) 客户端#19 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  775s (12:55) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  780s (13:00) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  780s (13:00) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  780s (13:00) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  780s (13:00) 客户端#20 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  780s (13:00) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  785s (13:05) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  785s (13:05) 客户端#01 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  785s (13:05) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  785s (13:05) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  785s (13:05) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  785s (13:05) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  785s (13:05) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  785s (13:05) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  785s (13:05) 客户端#14 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  785s (13:05) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  785s (13:05) 客户端#19 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  785s (13:05) 客户端#21 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  790s (13:10) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  790s (13:10) 客户端#05 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  790s (13:10) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  790s (13:10) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  790s (13:10) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  790s (13:10) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  790s (13:10) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  795s (13:15) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  795s (13:15) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  795s (13:15) 客户端#20 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  795s (13:15) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  800s (13:20) 客户端#01 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  800s (13:20) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  800s (13:20) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  800s (13:20) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  800s (13:20) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  800s (13:20) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  800s (13:20) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  800s (13:20) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  800s (13:20) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  800s (13:20) 客户端#14 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  800s (13:20) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  800s (13:20) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  800s (13:20) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  800s (13:20) 客户端#19 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  805s (13:25) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  805s (13:25) 客户端#05 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-a
+  t=  805s (13:25) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  805s (13:25) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  805s (13:25) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  805s (13:25) 客户端#20 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  805s (13:25) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  805s (13:25) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  810s (13:30) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  810s (13:30) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  810s (13:30) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  810s (13:30) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  810s (13:30) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  810s (13:30) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  810s (13:30) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  810s (13:30) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  815s (13:35) 客户端#01 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  815s (13:35) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  815s (13:35) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  815s (13:35) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  815s (13:35) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  815s (13:35) 客户端#19 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  820s (13:40) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  820s (13:40) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  820s (13:40) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  820s (13:40) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  820s (13:40) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  820s (13:40) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  820s (13:40) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  820s (13:40) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  820s (13:40) 客户端#14 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  820s (13:40) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  820s (13:40) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  820s (13:40) 客户端#20 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-a
+  t=  820s (13:40) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  820s (13:40) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  825s (13:45) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  825s (13:45) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  825s (13:45) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  825s (13:45) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  825s (13:45) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  830s (13:50) 客户端#01 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  830s (13:50) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  830s (13:50) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  830s (13:50) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  830s (13:50) 客户端#19 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  830s (13:50) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  835s (13:55) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  835s (13:55) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  835s (13:55) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  835s (13:55) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  835s (13:55) 客户端#14 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  835s (13:55) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  835s (13:55) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  835s (13:55) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  835s (13:55) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  835s (13:55) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  835s (13:55) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  840s (14:00) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  840s (14:00) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  840s (14:00) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  840s (14:00) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  840s (14:00) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  840s (14:00) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  840s (14:00) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  840s (14:00) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  845s (14:05) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  845s (14:05) 客户端#01 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  845s (14:05) 客户端#14 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  845s (14:05) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  845s (14:05) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  845s (14:05) 客户端#19 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  850s (14:10) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  850s (14:10) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  850s (14:10) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  850s (14:10) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  850s (14:10) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  850s (14:10) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  850s (14:10) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  850s (14:10) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  850s (14:10) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  850s (14:10) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  850s (14:10) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  855s (14:15) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  855s (14:15) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  855s (14:15) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  855s (14:15) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  855s (14:15) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  855s (14:15) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  855s (14:15) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  855s (14:15) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  860s (14:20) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  860s (14:20) 客户端#01 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  860s (14:20) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  860s (14:20) 客户端#14 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  860s (14:20) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  860s (14:20) 客户端#19 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  865s (14:25) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  865s (14:25) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  865s (14:25) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  865s (14:25) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  865s (14:25) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  865s (14:25) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  865s (14:25) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  865s (14:25) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  865s (14:25) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  865s (14:25) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  865s (14:25) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  870s (14:30) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  870s (14:30) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  870s (14:30) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  870s (14:30) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  870s (14:30) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  870s (14:30) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  875s (14:35) 客户端#01 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  875s (14:35) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  875s (14:35) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  875s (14:35) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  875s (14:35) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  875s (14:35) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  875s (14:35) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  875s (14:35) 客户端#14 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-a
+  t=  875s (14:35) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  875s (14:35) 客户端#17 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t=  875s (14:35) 客户端#19 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  875s (14:35) 客户端#23 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t=  880s (14:40) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  880s (14:40) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  880s (14:40) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  880s (14:40) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  880s (14:40) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  880s (14:40) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  880s (14:40) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  880s (14:40) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  880s (14:40) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  885s (14:45) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  885s (14:45) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  885s (14:45) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  885s (14:45) 客户端#18 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t=  885s (14:45) 客户端#19 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-a
+  t=  885s (14:45) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  890s (14:50) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  890s (14:50) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  890s (14:50) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  890s (14:50) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  890s (14:50) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  890s (14:50) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  890s (14:50) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  890s (14:50) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  890s (14:50) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  890s (14:50) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  890s (14:50) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  890s (14:50) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  890s (14:50) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  895s (14:55) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  895s (14:55) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  895s (14:55) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  895s (14:55) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  895s (14:55) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  895s (14:55) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  895s (14:55) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  895s (14:55) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  895s (14:55) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  900s (15:00) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  900s (15:00) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  900s (15:00) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  905s (15:05) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  905s (15:05) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  905s (15:05) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  905s (15:05) 客户端#06 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  905s (15:05) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  905s (15:05) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  905s (15:05) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  905s (15:05) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  905s (15:05) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  905s (15:05) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  905s (15:05) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  905s (15:05) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  905s (15:05) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  905s (15:05) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  910s (15:10) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  910s (15:10) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  910s (15:10) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  910s (15:10) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  910s (15:10) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  910s (15:10) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  915s (15:15) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  915s (15:15) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  915s (15:15) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  915s (15:15) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  915s (15:15) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  915s (15:15) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  915s (15:15) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  915s (15:15) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  915s (15:15) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  915s (15:15) 客户端#22 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  920s (15:20) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  920s (15:20) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  920s (15:20) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  920s (15:20) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  920s (15:20) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  920s (15:20) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  920s (15:20) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  920s (15:20) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  920s (15:20) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  920s (15:20) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  925s (15:25) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  925s (15:25) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  925s (15:25) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  925s (15:25) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  925s (15:25) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  930s (15:30) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  930s (15:30) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  930s (15:30) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  930s (15:30) 客户端#05 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t=  930s (15:30) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  930s (15:30) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  930s (15:30) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  930s (15:30) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  930s (15:30) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  930s (15:30) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  930s (15:30) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t=  935s (15:35) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  935s (15:35) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  935s (15:35) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  935s (15:35) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  935s (15:35) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  935s (15:35) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  935s (15:35) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  940s (15:40) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  940s (15:40) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  940s (15:40) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  940s (15:40) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  940s (15:40) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  940s (15:40) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  940s (15:40) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  940s (15:40) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  940s (15:40) 客户端#20 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t=  945s (15:45) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  945s (15:45) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  945s (15:45) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  945s (15:45) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  945s (15:45) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  945s (15:45) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  945s (15:45) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  945s (15:45) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t=  945s (15:45) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  950s (15:50) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  950s (15:50) 客户端#04 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  950s (15:50) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  950s (15:50) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  950s (15:50) 客户端#13 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  950s (15:50) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  950s (15:50) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  955s (15:55) 客户端#03 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  955s (15:55) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  955s (15:55) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  955s (15:55) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  955s (15:55) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  955s (15:55) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  955s (15:55) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  955s (15:55) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  955s (15:55) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  955s (15:55) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t=  960s (16:00) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  960s (16:00) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  960s (16:00) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  960s (16:00) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  960s (16:00) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  960s (16:00) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  960s (16:00) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  960s (16:00) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  965s (16:05) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  965s (16:05) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  965s (16:05) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  965s (16:05) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  965s (16:05) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  965s (16:05) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  970s (16:10) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  970s (16:10) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  970s (16:10) 客户端#03 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t=  970s (16:10) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t=  970s (16:10) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  970s (16:10) 客户端#10 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  970s (16:10) 客户端#13 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t=  970s (16:10) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  970s (16:10) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  970s (16:10) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  970s (16:10) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  970s (16:10) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t=  975s (16:15) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  975s (16:15) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  975s (16:15) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  975s (16:15) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  975s (16:15) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  975s (16:15) 客户端#23 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  980s (16:20) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  980s (16:20) 客户端#07 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  980s (16:20) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  980s (16:20) 客户端#10 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t=  980s (16:20) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.101✗,10.77.0.102✗
+  t=  980s (16:20) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  980s (16:20) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  980s (16:20) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  980s (16:20) 客户端#17 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  985s (16:25) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  985s (16:25) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  985s (16:25) 客户端#03 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  985s (16:25) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t=  985s (16:25) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  985s (16:25) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  985s (16:25) 客户端#13 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  985s (16:25) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  985s (16:25) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  985s (16:25) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t=  990s (16:30) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  990s (16:30) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  990s (16:30) 客户端#10 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  990s (16:30) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t=  990s (16:30) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  990s (16:30) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  995s (16:35) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  995s (16:35) 客户端#03 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  995s (16:35) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t=  995s (16:35) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  995s (16:35) 客户端#12 失败 stale_endpoint_dead（旧A缓存指向已下线端点）路径=cache 端点尝试=10.77.0.102✗,10.77.0.101✗
+  t=  995s (16:35) 客户端#13 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t=  995s (16:35) 客户端#14 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t=  995s (16:35) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t=  995s (16:35) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1000s (16:40) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1000s (16:40) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1000s (16:40) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1000s (16:40) 客户端#10 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1000s (16:40) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1000s (16:40) 客户端#18 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1005s (16:45) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1005s (16:45) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1005s (16:45) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1005s (16:45) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1005s (16:45) 客户端#13 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1005s (16:45) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1005s (16:45) 客户端#19 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t= 1005s (16:45) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1005s (16:45) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1005s (16:45) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1010s (16:50) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1010s (16:50) 客户端#02 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1010s (16:50) 客户端#03 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1010s (16:50) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1010s (16:50) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1010s (16:50) 客户端#08 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1010s (16:50) 客户端#10 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1010s (16:50) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1010s (16:50) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1010s (16:50) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1010s (16:50) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1015s (16:55) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1015s (16:55) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1015s (16:55) 客户端#13 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1015s (16:55) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1020s (17:00) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1020s (17:00) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1020s (17:00) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1020s (17:00) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1020s (17:00) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1020s (17:00) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1020s (17:00) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1020s (17:00) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1025s (17:05) 客户端#02 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t= 1025s (17:05) 客户端#03 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1025s (17:05) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1025s (17:05) 客户端#10 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1025s (17:05) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1025s (17:05) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1025s (17:05) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1025s (17:05) 客户端#15 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1030s (17:10) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1030s (17:10) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1030s (17:10) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1030s (17:10) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1030s (17:10) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1030s (17:10) 客户端#13 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1030s (17:10) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1030s (17:10) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1035s (17:15) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1035s (17:15) 客户端#02 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1035s (17:15) 客户端#10 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1035s (17:15) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1035s (17:15) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1035s (17:15) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1040s (17:20) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1040s (17:20) 客户端#05 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1040s (17:20) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1040s (17:20) 客户端#11 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1040s (17:20) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1040s (17:20) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1040s (17:20) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1045s (17:25) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1045s (17:25) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1045s (17:25) 客户端#03 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1045s (17:25) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1045s (17:25) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1045s (17:25) 客户端#13 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1045s (17:25) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1050s (17:30) 客户端#02 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1050s (17:30) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1050s (17:30) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1050s (17:30) 客户端#16 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1050s (17:30) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1055s (17:35) 客户端#00 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1055s (17:35) 客户端#03 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1055s (17:35) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1055s (17:35) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1055s (17:35) 客户端#10 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1055s (17:35) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1055s (17:35) 客户端#13 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1055s (17:35) 客户端#20 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1055s (17:35) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1055s (17:35) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1060s (17:40) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1060s (17:40) 客户端#11 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t= 1060s (17:40) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1065s (17:45) 客户端#00 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t= 1065s (17:45) 客户端#02 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1065s (17:45) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1065s (17:45) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1065s (17:45) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1065s (17:45) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1070s (17:50) 客户端#03 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1070s (17:50) 客户端#09 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1070s (17:50) 客户端#10 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1070s (17:50) 客户端#13 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1070s (17:50) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1070s (17:50) 客户端#16 失败 nxdomain（新子区缺内容(NXDOMAIN)）路径=auth:ns-new-b
+  t= 1070s (17:50) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1070s (17:50) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1075s (17:55) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1075s (17:55) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1080s (18:00) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1080s (18:00) 客户端#02 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1080s (18:00) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1080s (18:00) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1080s (18:00) 客户端#11 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1080s (18:00) 客户端#16 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1080s (18:00) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1080s (18:00) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1085s (18:05) 客户端#00 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1085s (18:05) 客户端#03 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1085s (18:05) 客户端#10 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1085s (18:05) 客户端#13 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1085s (18:05) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1090s (18:10) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1090s (18:10) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1090s (18:10) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1090s (18:10) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1090s (18:10) 客户端#16 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1090s (18:10) 客户端#21 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1095s (18:15) 客户端#00 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1095s (18:15) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1095s (18:15) 客户端#02 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1095s (18:15) 客户端#11 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1095s (18:15) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1100s (18:20) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1100s (18:20) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1105s (18:25) 客户端#00 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1105s (18:25) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1105s (18:25) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1105s (18:25) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1105s (18:25) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1105s (18:25) 客户端#14 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1105s (18:25) 客户端#16 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1110s (18:30) 客户端#02 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1110s (18:30) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1110s (18:30) 客户端#11 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1115s (18:35) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1115s (18:35) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1115s (18:35) 客户端#19 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1115s (18:35) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1120s (18:40) 客户端#00 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1120s (18:40) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1120s (18:40) 客户端#02 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1120s (18:40) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1120s (18:40) 客户端#16 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1125s (18:45) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1125s (18:45) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1130s (18:50) 客户端#00 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1130s (18:50) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1130s (18:50) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1130s (18:50) 客户端#11 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1130s (18:50) 客户端#16 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1135s (18:55) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1135s (18:55) 客户端#02 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1135s (18:55) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1135s (18:55) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1140s (19:00) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1145s (19:05) 客户端#00 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1145s (19:05) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1145s (19:05) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1145s (19:05) 客户端#11 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1145s (19:05) 客户端#16 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1150s (19:10) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1150s (19:10) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1150s (19:10) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1150s (19:10) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1155s (19:15) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1155s (19:15) 客户端#16 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1160s (19:20) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1165s (19:25) 客户端#00 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1165s (19:25) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1165s (19:25) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1165s (19:25) 客户端#11 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1165s (19:25) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1170s (19:30) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1170s (19:30) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1170s (19:30) 客户端#16 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1170s (19:30) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1175s (19:35) 客户端#01 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1175s (19:35) 客户端#11 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1180s (19:40) 客户端#00 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1180s (19:40) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b:unreachable;ns-old-a.lab.test:no-glue
+  t= 1180s (19:40) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1180s (19:40) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1180s (19:40) 客户端#16 失败 negative_cache_hit（否定缓存未过期）路径=cache-negative
+  t= 1185s (19:45) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1185s (19:45) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1190s (19:50) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1195s (19:55) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1195s (19:55) 客户端#06 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a.lab.test:no-glue;ns-old-b:unreachable
+  t= 1195s (19:55) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1200s (20:00) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1200s (20:00) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1210s (20:10) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1210s (20:10) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1210s (20:10) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1210s (20:10) 客户端#22 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1220s (20:20) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1225s (20:25) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1230s (20:30) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1235s (20:35) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1235s (20:35) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1245s (20:45) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1245s (20:45) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1245s (20:45) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1255s (20:55) 客户端#04 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1255s (20:55) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1260s (21:00) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1270s (21:10) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+  t= 1275s (21:15) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1280s (21:20) 客户端#07 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-b.lab.test:no-glue;ns-old-a:unreachable
+  t= 1285s (21:25) 客户端#12 失败 stale_ns_dead（旧委派指向已下线NS）路径= NS尝试=ns-old-a:unreachable;ns-old-b.lab.test:no-glue
+
+[4] 结果汇总
+  - 请求总数: 4162
+  - 新路径成功: 2230
+  - 旧服务兜底成功: 1239
+  - 失败总数: 693
+  - 最后失败距切换(s): 565.0
+  - 全量切到新路径距切换(s): 565.0
+  - 实际下线时刻(s): 720.0
+  - 实际下线距切换(s): 0.0
+  - 规划器推断安全时刻(s): 1350.0
+  - 推断安全距切换(s): 630.0
+  - 预言机安全时刻(s): 1300.0
+  - 预言机安全距切换(s): 580.0
+  - 实际下线-预言机(s): -580.0
+  - 下线后旧路径失败数: 507
+  - NXDOMAIN 应答数: 21
+  - 否定缓存命中数: 165
+==============================================================================
